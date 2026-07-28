@@ -2100,12 +2100,16 @@ function sincronizar(forzar) {
       toast('Guardado en la nube (versión ' + r.rev + ')');
     } else if (r && r.conflicto) {
       estadoNube('conflicto de versiones');
-      openDlg('Otra persona guardó cambios',
-        '<p>La nube va en la versión <b>' + r.rev + '</b> y tú partiste de la <b>' + NUBE.rev + '</b>. Alguien más guardó mientras trabajabas.</p>' +
-        '<p style="font-size:12.5px;color:var(--ink2)">Antes de decidir, conviene descargar un respaldo JSON de lo que tienes en pantalla.</p>',
-        '<button class="btn g" data-act="expJson">Descargar mi respaldo</button>' +
-        '<button class="btn g" data-act="bajarNube">Traer lo de la nube</button>' +
-        '<button class="btn d" data-act="forzarNube">Sobrescribir con lo mío</button>');
+      var vacia = !DB.empleados.length;
+      openDlg(vacia ? 'La hoja ya tiene datos' : 'Otra persona guardó cambios',
+        (vacia
+          ? '<div class="alert w">Tu hoja va en la versión <b>' + r.rev + '</b> y esta página está <b>vacía</b>. Guardar ahora borraría lo que hay en la hoja, así que no se hizo nada.</div>' +
+          '<p style="font-size:12.5px">Pulsa <b>Traer lo de la nube</b> para cargar los datos que ya están guardados. Es lo que necesitas en este momento.</p>'
+          : '<p>La nube va en la versión <b>' + r.rev + '</b> y tú partiste de la <b>' + NUBE.rev + '</b>. Alguien más guardó mientras trabajabas.</p>' +
+          '<p style="font-size:12.5px;color:var(--ink2)">Antes de decidir, conviene descargar un respaldo JSON de lo que tienes en pantalla.</p>'),
+        (vacia ? '' : '<button class="btn g" data-act="expJson">Descargar mi respaldo</button>') +
+        '<button class="btn p" data-act="bajarNube">Traer lo de la nube</button>' +
+        (vacia ? '' : '<button class="btn d" data-act="forzarNube">Sobrescribir con lo mío</button>'));
     } else { estadoNube('error al guardar'); toast('La nube respondió: ' + ((r && r.error) || 'sin detalle')); }
   }).catch(function (e) {
     NUBE.ocupado = false; estadoNube('sin conexión con la nube');
@@ -2118,8 +2122,11 @@ function bajarNube(silencio) {
   estadoNube('leyendo la nube…');
   NUBE.cargar().then(function (r) {
     if (r && r.ok && !r.vacio && r.db && r.db.empleados) {
+      var con = { u: DB.params.nubeUrl, t: DB.params.nubeToken, a: DB.params.nubeAuto };
       DB = r.db; DB.params.vedas = DB.params.vedas || []; DB.movimientos = DB.movimientos || [];
-      DB.consolidado = DB.consolidado || {}; NUBE.rev = r.rev || 0; NUBE.ultima = r.fecha || '';
+      DB.consolidado = DB.consolidado || {};
+      if (con.u) { DB.params.nubeUrl = con.u; DB.params.nubeToken = con.t; DB.params.nubeAuto = con.a; }
+      NUBE.rev = r.rev || 0; NUBE.ultima = r.fecha || '';
       estadoNube('en la nube · v' + NUBE.rev + ' · ' + (r.fecha || ''));
       render(); if (!silencio) toast('Datos traídos de la nube');
     } else if (r && r.vacio) {
@@ -2669,7 +2676,9 @@ var ACC = {
     try {
       var o = JSON.parse(t);
       if (!o.empleados || !o.params) throw new Error('El archivo no tiene la estructura esperada');
+      var con = { u: DB.params.nubeUrl, t: DB.params.nubeToken, a: DB.params.nubeAuto };
       DB = o; DB.params.vedas = DB.params.vedas || []; DB.movimientos = DB.movimientos || []; DB.consolidado = DB.consolidado || {};
+      if (con.u && !DB.params.nubeUrl) { DB.params.nubeUrl = con.u; DB.params.nubeToken = con.t; DB.params.nubeAuto = con.a; }
       cerrarDlg(); guardar(true); render(); toast('Respaldo cargado');
     } catch (e) { toast('No se pudo leer: ' + e.message); }
   },
@@ -2699,7 +2708,11 @@ var ACC = {
           '<tr><td>Versión guardada en la nube</td><td class="n"><b>' + (r.rev || 0) + '</b></td></tr>' +
           '<tr><td>Colaboradores en la hoja</td><td class="n">' + (r.n || 0) + '</td></tr>' +
           '<tr><td>Último guardado</td><td>' + esc(r.fecha || 'nunca') + '</td></tr>' +
-          '</tbody></table>');
+          '</tbody></table>' +
+          (!DB.empleados.length && r.n ? '<div class="alert i" style="margin-top:10px">La hoja ya tiene <b>' + r.n + ' colaboradores</b> y esta página está vacía. Trae los datos antes de hacer cualquier otra cosa.</div>' : '') +
+          (!DB.empleados.length && !r.n ? '<div class="alert i" style="margin-top:10px">La hoja está vacía: carga tu respaldo JSON y luego pulsa «Guardar en la nube».</div>' : ''),
+          (!DB.empleados.length && r.n ? '<button class="btn p" data-act="bajarNube">Traer los datos ahora</button>' : '') +
+          '<button class="btn g" data-act="cerrarDlg">Cerrar</button>');
       } else { estadoNube('la nube rechazó la llamada'); toast((r && r.error) || 'Respuesta inesperada'); }
     }).catch(function (e) {
       estadoNube('sin conexión');
