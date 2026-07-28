@@ -5,18 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Control de Vacaciones · Fundación Mariana de Jesús</title>
 
-<!-- ═══════════════════════════════════════════════════════════════════════
-     CONFIGURACIÓN · escribe aquí una sola vez la dirección de tu servidor
-     y tu token, entre las comillas. Con eso, la página se conecta sola y
-     abre lista para trabajar cada vez que la abras.
-     ═══════════════════════════════════════════════════════════════════════ -->
+<!-- ══════════════════════════════════════════════════════════════════════
+     Pega aquí la dirección de tu aplicación web de Apps Script (termina en
+     /exec). Con eso el sistema abre conectado y guarda automáticamente.
+     ══════════════════════════════════════════════════════════════════════ -->
 <script>
-var NUBE_FIJA = {
-  url:   'https://script.google.com/macros/s/AKfycbyGfakH-e9ojNDowRttPCFj8DnPPZ-oA3KHZuuS1S9DtVO21pWHGaJ2Ri5XjTx_GU_q/exec',
-  token: 'fmdj-vac-9K2m-Quito-2026'
-};
+const API_URL = 'https://script.google.com/macros/s/AKfycbyk6DOM6rEr2Fba_1Xz1g8G94SMyrk4VfmbZ39Ylr5QiI348X9-Ey41iUGmy08xIKJ1/exec';
 </script>
-<!-- ═══════════════════ fin de la configuración ═══════════════════════════ -->
 <style>
 /* ============================================================
    FMDJ · Sistema de control de vacaciones — v3 (propuesta)
@@ -1640,10 +1635,10 @@ function vDatos() {
     kpi('Estado', '', NUBE.estadoTxt || 'sin actividad', 'cash') +
     '</div>' +
     (m === 'apps' ? '<div class="alert i">Esta página la está sirviendo tu propio proyecto de Apps Script, así que no hace falta enlace ni token: los datos viajan directo a la hoja de cálculo.</div>' :
-      '<div class="grid g2">' +
-      '<label class="f"><span>Enlace de la aplicación web (termina en /exec)</span>' + inp('par:nubeUrl', P.nubeUrl || '', 'text', 'placeholder="https://script.google.com/macros/s/AKfy…/exec"') + '</label>' +
-      '<label class="f"><span>Token compartido</span>' + inp('par:nubeToken', P.nubeToken || '', 'text', 'placeholder="el mismo que pusiste en el script"') + '</label>' +
-      '</div>') +
+      (apiUrl()
+        ? '<div class="alert i">La dirección está escrita al inicio del archivo, en <code>const API_URL</code>, así que el sistema se conecta solo cada vez que lo abres.<div style="font-family:var(--mono);font-size:10.5px;margin-top:5px;word-break:break-all">' + esc(apiUrl()) + '</div></div>'
+        : '<label class="f" style="max-width:640px"><span>Dirección de la aplicación web (termina en /exec)</span>' + inp('par:nubeUrl', P.nubeUrl || '', 'text', 'placeholder="https://script.google.com/macros/s/AKfy…/exec"') +
+        '<span style="font-size:11px;color:var(--mute);text-transform:none;letter-spacing:0;font-weight:400;display:block;margin-top:3px">Para no escribirla cada vez, pégala en la línea <code>const API_URL</code> del archivo, al inicio.</span></label>')) +
     '<div class="tools" style="margin-top:6px">' +
     '<button class="btn g" data-act="probarNube">Probar conexión</button>' +
     '<button class="btn g" data-act="bajarNube">Traer de la nube</button>' +
@@ -1651,7 +1646,7 @@ function vDatos() {
     chk('par:nubeAuto', !!P.nubeAuto, 'Guardar automáticamente al editar') +
     (m === 'url' ? '<button class="btn g" data-act="enlaceNube">Generar mi enlace de acceso</button>' : '') +
     '</div>' +
-    (m === 'url' && P.nubeUrl ? '<div style="margin-top:12px;padding:10px 12px;background:var(--ley-w);border:1px solid #C9D6EE;border-radius:var(--r)">' +
+    (m === 'url' && P.nubeUrl && !apiUrl() ? '<div style="margin-top:12px;padding:10px 12px;background:var(--ley-w);border:1px solid #C9D6EE;border-radius:var(--r)">' +
       '<div class="eyebrow" style="margin-bottom:4px">Tu enlace de acceso · guárdalo en favoritos</div>' +
       '<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">' +
       '<input type="text" readonly value="' + esc(enlaceAcceso()) + '" onclick="this.select()" style="flex:1;min-width:240px;font-family:var(--mono);font-size:10.5px">' +
@@ -1985,7 +1980,9 @@ function vAprob() {
 /* =====================================================================
    ENLACE DE DATOS, ACCIONES Y ARRANQUE
    ===================================================================== */
-if (typeof NUBE_FIJA === 'undefined') var NUBE_FIJA = { url: '', token: '' };
+/* Lectura defensiva de la constante de arriba: si falta o está vacía, el
+   sistema arranca sin conexión y lo dice, en lugar de romperse. */
+function apiUrl() { try { return (typeof API_URL === 'string' && API_URL) ? API_URL.trim() : ''; } catch (e) { return ''; } }
 
 var SEQ = 0, KEY = 'fmdj:vacaciones:v3', tmr = null;
 
@@ -2074,7 +2071,11 @@ var NUBE = {
         return fetch(DB.params.nubeUrl, {
           method: 'POST', redirect: 'follow', signal: ctl ? ctl.signal : undefined,
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // texto plano: evita el preflight CORS
-          body: JSON.stringify({ accion: accion, token: DB.params.nubeToken || '', datos: datos || {} })
+          body: JSON.stringify({
+            action: accion === 'leer' ? 'load' : accion === 'guardar' ? 'save' : accion,
+            accion: accion, data: datos || {}, datos: datos || {},
+            token: DB.params.nubeToken || ''
+          })
         }).then(function (r) {
           if (reloj) clearTimeout(reloj);
           if (!r.ok) throw new Error('El servidor respondió ' + r.status);
@@ -2093,6 +2094,23 @@ var NUBE = {
 };
 
 function estadoNube(txt) { NUBE.estadoTxt = txt; marcar(txt); }
+
+function dlgSinConexion(msg) {
+  var u = DB.params.nubeUrl || '';
+  openDlg('No se pudo conectar con la hoja',
+    '<div class="alert r">' + esc(String(msg || 'Sin respuesta del servidor')) + '</div>' +
+    '<div class="eyebrow" style="margin:10px 0 3px">Dirección que está usando el sistema</div>' +
+    '<input type="text" readonly value="' + esc(u) + '" onclick="this.select()" style="font-family:var(--mono);font-size:10.5px">' +
+    '<div class="eyebrow" style="margin:12px 0 4px">La prueba decisiva</div>' +
+    '<p style="font-size:12.5px;margin:0 0 8px">Abre esa misma dirección con <code>?api=1</code> al final en una <b>ventana de incógnito</b> (Ctrl+Shift+N), donde no estés con la sesión de Google iniciada:</p>' +
+    '<ul style="font-size:12.5px;padding-left:18px;margin:0 0 10px">' +
+    '<li>Si responde <code>{"ok":true…}</code> → el servidor está abierto y el problema es el enlace o el token de aquí.</li>' +
+    '<li>Si pide <b>iniciar sesión</b> → ahí está la falla: la implementación no permite acceso anónimo. En Apps Script, <b>Implementar › Gestionar implementaciones › lápiz</b>, cambia «Quién tiene acceso» a <b>Cualquier persona</b> (en algunas versiones aparece como «Cualquiera, incluso de forma anónima») y crea una <b>versión nueva</b>.</li>' +
+    '<li>Si da un error del script → el problema está en el código del servidor.</li></ul>' +
+    '<p style="font-size:12px;color:var(--ink2);margin:0">Funcionar al abrirla normalmente pero no en incógnito es exactamente el síntoma del acceso restringido: tu navegador entra con tu sesión, pero la página no puede.</p>',
+    '<button class="btn g" data-act="abrirServidor">Abrir el servidor en otra pestaña</button>' +
+    '<button class="btn" data-act="cerrarDlg">Cerrar</button>');
+}
 
 /* La configuración de conexión viaja en el enlace, no dentro del archivo:
    así el HTML publicado en GitHub no contiene ni la dirección ni el token. */
@@ -2176,7 +2194,7 @@ function bajarNube(silencio) {
     } else { estadoNube('error al leer'); if (!silencio) toast('La nube respondió: ' + ((r && r.error) || 'sin detalle')); }
   }).catch(function (e) {
     estadoNube('sin conexión con la nube');
-    if (!silencio) toast('No se pudo conectar: ' + (e && e.message ? e.message : e));
+    dlgSinConexion(e && e.message ? e.message : e);
   });
 }
 
@@ -2766,15 +2784,7 @@ var ACC = {
       } else { estadoNube('la nube rechazó la llamada'); toast((r && r.error) || 'Respuesta inesperada'); }
     }).catch(function (e) {
       estadoNube('sin conexión');
-      openDlg('No se pudo conectar',
-        '<div class="alert r">' + esc(String(e && e.message ? e.message : e)) + '</div>' +
-        '<p style="font-size:12.5px">Revisa, en este orden:</p><ol style="font-size:12.5px;padding-left:18px">' +
-        '<li>Que el enlace termine en <code>/exec</code> y no en <code>/dev</code>.</li>' +
-        '<li>Que en la implementación de Apps Script, «Quién tiene acceso» sea <b>Cualquier persona</b>.</li>' +
-        '<li>Que hayas creado una <b>implementación nueva</b> después del último cambio de código.</li>' +
-        '<li>Que el token escrito aquí sea idéntico al del script.</li></ol>' +
-        '<p style="font-size:12.5px;margin-top:10px">La prueba más rápida: abre el servidor en otra pestaña. Si responde con un texto entre llaves que empieza por <code>{"ok":true</code>, el servidor funciona y el problema está en el enlace o el token de aquí. Si te pide iniciar sesión o da error, el problema está en la implementación.</p>',
-        '<button class="btn g" data-act="abrirServidor">Abrir el servidor en otra pestaña</button><button class="btn" data-act="cerrarDlg">Cerrar</button>');
+      dlgSinConexion(e && e.message ? e.message : e);
     });
   },
   print: function () { window.print(); },
@@ -2842,7 +2852,7 @@ document.addEventListener('keydown', function (e) {
 /* ---------- arranque ---------- */
 (async function init() {
   DB = clone(SEED);
-  if (NUBE_FIJA.url) { DB.params.nubeUrl = NUBE_FIJA.url; DB.params.nubeToken = NUBE_FIJA.token || ''; }
+  if (apiUrl()) DB.params.nubeUrl = apiUrl();
   var hc = leerHash();
   if (hc) { DB.params.nubeUrl = hc.u; DB.params.nubeToken = hc.t || ''; }
   var g = await cargar();
