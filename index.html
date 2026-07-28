@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<html lang="es-EC">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de Vacaciones · Fundación Mariana de Jesús</title>
+<style>
+/* ============================================================
+   FMDJ · Sistema de control de vacaciones — v3 (propuesta)
+   Paleta: tinta azul-pizarra, azul mariano (segmento de ley),
+   oro viejo (adicionales por antigüedad), verde/ámbar/rojo tierra.
+   ============================================================ */
+:root{
+  --ink:#141C27; --ink2:#3B4B60; --mute:#7B8A9D; --faint:#A7B3C2;
+  --line:#D8DFE7; --line2:#EBEFF4; --paper:#F2F5F8; --card:#FFFFFF;
+  --ley:#26467F; --ley-w:#E4EAF5; --adic:#8F6412; --adic-w:#F6EEDC;
+  --ok:#2C6A52; --ok-w:#E3EFE9; --warn:#B4761B; --warn-w:#FBF0DC;
+  --risk:#9E2B1E; --risk-w:#F8E5E1; --pago:#57458C; --pago-w:#EBE7F4;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:3px; --sh:0 1px 2px rgba(20,28,39,.06),0 8px 24px -16px rgba(20,28,39,.18);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:13.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--serif);font-weight:600;margin:0;letter-spacing:-.01em}
+.eyebrow{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+a{color:var(--ley)}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+
+/* ---------- Masthead ---------- */
+header.mast{background:var(--ink);color:#F6F8FA;padding:14px 22px 12px}
+.mast-in{max-width:1560px;margin:0 auto;display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.mast .seal{font-family:var(--serif);font-size:19px;letter-spacing:.02em;line-height:1.1}
+.mast .motto{font-family:var(--serif);font-style:italic;font-size:12px;color:#9FB0C6}
+.mast h1{font-size:15px;color:#fff;font-weight:500}
+.mast .sub{font-size:11px;color:#93A5BC}
+.mast .spacer{flex:1}
+.mast .stamp{text-align:right;font-size:10.5px;color:#93A5BC;line-height:1.45}
+.rule{height:2px;background:linear-gradient(90deg,var(--ley) 0 38%,var(--adic) 38% 62%,#2C6A52 62% 100%)}
+
+/* ---------- Nav ---------- */
+nav.tabs{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.tabs-in{max-width:1560px;margin:0 auto;display:flex;gap:2px;padding:0 14px;overflow-x:auto}
+.tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;padding:11px 13px;font:inherit;font-size:12.5px;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.tab:hover{color:var(--ink);background:var(--line2)}
+.tab[aria-selected="true"]{color:var(--ley);border-bottom-color:var(--ley);font-weight:600}
+.tab .tnum{font-family:var(--mono);font-size:9.5px;color:var(--faint);margin-right:6px}
+.tab[aria-selected="true"] .tnum{color:var(--ley)}
+
+/* ---------- Layout ---------- */
+main{max-width:1560px;margin:0 auto;padding:18px 18px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:16px}
+.card>.hd{padding:12px 15px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.card>.hd h2{font-size:15px}
+.card>.hd .desc{font-size:11.5px;color:var(--mute);flex:1;min-width:180px}
+.card>.bd{padding:14px 15px}
+.card>.bd.flush{padding:0}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:1080px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.g2{grid-template-columns:1fr}}
+@media(max-width:620px){.g4{grid-template-columns:1fr}}
+
+/* ---------- KPI ---------- */
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kpi .k{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.kpi .v{font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:-.02em;margin:4px 0 1px}
+.kpi .f{font-size:11px;color:var(--mute)}
+.kpi.ley{border-left:3px solid var(--ley)} .kpi.adic{border-left:3px solid var(--adic)}
+.kpi.risk{border-left:3px solid var(--risk)} .kpi.ok{border-left:3px solid var(--ok)}
+.kpi.cash{border-left:3px solid var(--pago)}
+
+/* ---------- Tablas ---------- */
+.tw{overflow:auto;max-height:none}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
+th,td{padding:5px 8px;text-align:left;border-bottom:1px solid var(--line2);vertical-align:middle}
+thead th{position:sticky;top:0;background:#FBFCFD;z-index:5;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink2);font-weight:700;border-bottom:1px solid var(--line);white-space:nowrap}
+thead tr.grp th{background:#F4F7FA;text-align:center;letter-spacing:.11em;border-bottom:1px solid var(--line2);top:0}
+thead tr.grp+tr th{top:23px}
+tbody tr:hover{background:#FBFCFE}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.c,th.c{text-align:center}
+tfoot td{border-top:1px solid var(--ink);border-bottom:0;font-weight:700;background:#FBFCFD}
+.sticky-l{position:sticky;left:0;background:var(--card);z-index:4;box-shadow:1px 0 0 var(--line2)}
+.sticky-2{position:sticky;left:34px;background:var(--card);z-index:4;box-shadow:1px 0 0 var(--line2)}
+thead .sticky-2{z-index:6;background:#FBFCFD}
+tr:hover .sticky-2{background:#FBFCFE}
+tr.sel>td,tr.sel>td.sticky-l,tr.sel>td.sticky-2{background:#EDF2FC}
+tr.sel .cell input,tr.sel .cell select{background:#F6F9FF}
+.selbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--ley-w);border:1px solid #C9D6EE;border-radius:var(--r);padding:7px 11px;margin-bottom:10px;font-size:12.5px}
+.selbar b{font-family:var(--mono)}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}
+@media(max-width:620px){.fgrid{grid-template-columns:1fr}}
+.prev{background:#FBFCFD;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-top:4px}
+.prev .st{display:flex;gap:18px;flex-wrap:wrap}
+.prev .st div span{display:block;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.prev .st div b{font-family:var(--mono);font-size:17px;font-weight:600}
+thead .sticky-l{z-index:6;background:#FBFCFD}
+tr:hover .sticky-l{background:#FBFCFE}
+.zebra tbody tr:nth-child(even){background:#FCFDFE}
+.nm{font-size:12px;white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.cod{font-family:var(--mono);font-size:10.5px;color:var(--mute)}
+
+/* ---------- Controles ---------- */
+input,select,textarea,button{font:inherit;color:inherit}
+input[type=text],input[type=number],input[type=date],select,textarea{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:4px 6px;font-size:12.5px;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ley);outline-offset:-1px;border-color:var(--ley)}
+input[type=number]{font-family:var(--mono);text-align:right;-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance:none;margin:0}
+.cell input,.cell select{border-color:transparent;background:#FCFDFE;padding:3px 7px;min-width:62px}
+.cell input[type=date]{min-width:128px}
+.cell input.w5{min-width:98px}
+td.cell{white-space:nowrap}
+.cell input:hover,.cell select:hover{border-color:var(--line);background:#fff}
+.edit{background:#F7FAFF !important;box-shadow:inset 2px 0 0 var(--ley)}
+label.f{display:block;margin-bottom:9px}
+label.f>span{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:600;margin-bottom:3px}
+.btn{appearance:none;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:var(--r);padding:5px 11px;font-size:12px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#232F3F}
+.btn.g{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn.g:hover{background:var(--line2)}
+.btn.p{background:var(--ley);border-color:var(--ley)}
+.btn.d{background:#fff;color:var(--risk);border-color:#E7C9C4}
+.btn.d:hover{background:var(--risk-w)}
+.btn.sm{padding:2px 7px;font-size:11px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.tools{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
+.chk input{width:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.seg button{appearance:none;background:#fff;border:0;border-right:1px solid var(--line);padding:4px 9px;font-size:11.5px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+/* ---------- Píldoras de estado ---------- */
+.pill{display:inline-block;font-size:10px;padding:1px 6px;border-radius:9px;font-weight:600;letter-spacing:.03em;white-space:nowrap}
+.p-ok{background:var(--ok-w);color:var(--ok)} .p-warn{background:var(--warn-w);color:var(--warn)}
+.p-risk{background:var(--risk-w);color:var(--risk)} .p-ley{background:var(--ley-w);color:var(--ley)}
+.p-adic{background:var(--adic-w);color:var(--adic)} .p-pago{background:var(--pago-w);color:var(--pago)}
+.p-mute{background:var(--line2);color:var(--ink2)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.d-ley{background:var(--ley)} .d-adic{background:var(--adic)} .d-plan{background:repeating-linear-gradient(45deg,var(--ley),var(--ley) 3px,#fff 3px,#fff 6px);border:1px solid var(--ley)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--ink2);align-items:center}
+
+/* ---------- Cinta de períodos (elemento firma) ---------- */
+.ribbon{display:flex;height:22px;gap:1px;align-items:stretch;min-width:120px}
+.ribbon .yr{position:relative;flex:1 1 0;min-width:3px;background:var(--line2);border-radius:1px;overflow:hidden;cursor:help}
+.ribbon .yr .fl{position:absolute;left:0;top:0;bottom:0}
+.ribbon .yr .fl.ley{background:var(--ley)} .ribbon .yr .fl.adic{background:var(--adic)}
+.ribbon .yr.cur{outline:1px dashed var(--mute);outline-offset:-1px}
+.ribbon .yr.vencido{box-shadow:inset 0 0 0 2px var(--risk)}
+.ribbon .yr.porvencer{box-shadow:inset 0 0 0 2px var(--warn)}
+.rib-lg{height:30px}
+
+/* ---------- Gantt ---------- */
+.gantt{position:relative;font-size:11px;min-width:900px}
+.gantt .row{display:grid;grid-template-columns:212px 1fr;border-bottom:1px solid var(--line2);align-items:stretch}
+.gantt .row:hover{background:#FBFCFE}
+.gantt .lbl{padding:4px 8px;border-right:1px solid var(--line);position:sticky;left:0;background:var(--card);z-index:3;overflow:hidden}
+.gantt .row:hover .lbl{background:#FBFCFE}
+.gantt .lane{position:relative;height:28px;background-image:var(--lanes)}
+.gantt .hdr{display:grid;grid-template-columns:212px 1fr;border-bottom:1px solid var(--ink);position:sticky;top:0;background:#FBFCFD;z-index:8}
+.gantt .months{display:grid}
+.gantt .months div{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink2);font-weight:700;padding:4px 5px;border-left:1px solid var(--line2);text-align:center}
+.bar{position:absolute;top:5px;height:18px;border-radius:2px;color:#fff;font-size:9.5px;line-height:18px;padding:0 4px;overflow:hidden;white-space:nowrap;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.bar.ley{background:var(--ley)} .bar.adic{background:var(--adic)} .bar.mixto{background:linear-gradient(90deg,var(--ley) 60%,var(--adic) 60%)}
+.bar.prop{background:repeating-linear-gradient(45deg,rgba(38,70,127,.85),rgba(38,70,127,.85) 4px,#fff 4px,#fff 8px);color:var(--ley);border:1px solid var(--ley);text-shadow:0 0 2px #fff}
+.bar.pagado{background:var(--pago)}
+.today{position:absolute;top:0;bottom:0;width:1px;background:var(--risk);z-index:2}
+.dev{position:absolute;top:0;bottom:0;width:0;border-left:2px dotted var(--adic);z-index:1}
+.cover{display:grid;font-size:9px}
+.cover div{border-left:1px solid var(--line2);text-align:center;padding:2px 0;font-family:var(--mono)}
+.cover div.hot{background:var(--risk-w);color:var(--risk);font-weight:700}
+.cover div.med{background:var(--warn-w);color:var(--warn)}
+
+/* ---------- Misc ---------- */
+.note{font-size:11.5px;color:var(--ink2);background:#FBFCFD;border-left:2px solid var(--line);padding:8px 11px;margin:0}
+.note b{color:var(--ink)}
+.alert{display:flex;gap:9px;padding:8px 11px;border-radius:var(--r);font-size:12px;align-items:flex-start;margin-bottom:7px}
+.alert.r{background:var(--risk-w);color:#6E1E15} .alert.w{background:var(--warn-w);color:#6B4610} .alert.i{background:var(--ley-w);color:#1B3159}
+.bars{display:flex;flex-direction:column;gap:5px}
+.bars .b{display:grid;grid-template-columns:190px 1fr 74px;gap:9px;align-items:center;font-size:12px}
+.bars .track{height:15px;background:var(--line2);border-radius:2px;overflow:hidden;display:flex}
+.bars .track i{display:block;height:100%}
+.bars .track i.ley{background:var(--ley)} .bars .track i.adic{background:var(--adic)}
+.empty{padding:26px;text-align:center;color:var(--mute);font-size:12.5px}
+.empty b{display:block;color:var(--ink);font-family:var(--serif);font-size:15px;margin-bottom:4px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(120%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:20px;font-size:12.5px;z-index:99;transition:transform .22s ease;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast.on{transform:translateX(-50%) translateY(0)}
+dialog{border:1px solid var(--line);border-radius:var(--r);padding:0;max-width:760px;width:94%;box-shadow:0 24px 64px rgba(20,28,39,.3)}
+dialog::backdrop{background:rgba(20,28,39,.45)}
+dialog .hd{padding:12px 16px;border-bottom:1px solid var(--line2);display:flex;justify-content:space-between;align-items:center}
+dialog .bd{padding:14px 16px;max-height:64vh;overflow:auto}
+dialog .ft{padding:11px 16px;border-top:1px solid var(--line2);display:flex;gap:8px;justify-content:flex-end;background:#FBFCFD}
+details.acc{border:1px solid var(--line);border-radius:var(--r);margin-bottom:8px;background:#fff}
+details.acc>summary{padding:8px 12px;cursor:pointer;font-size:12.5px;font-weight:600}
+details.acc>div{padding:0 12px 12px}
+code{font-family:var(--mono);font-size:11.5px;background:var(--line2);padding:1px 4px;border-radius:2px}
+.foot{max-width:1560px;margin:0 auto;padding:10px 18px 30px;font-size:11px;color:var(--mute);border-top:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--ley);outline-offset:1px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.acta{max-width:1040px;margin:0 auto}
+.acta-t{width:100%;font-size:11.5px}
+.acta-t th{background:#F4F7FA;color:var(--ink);font-size:9px;letter-spacing:.07em;padding:4px 6px;border-bottom:1px solid var(--ink)}
+.acta-t td{padding:4px 6px;border-bottom:1px solid var(--line2)}
+.acta-t tfoot td{border-top:1px solid var(--ink);font-weight:700;background:#FBFCFD}
+@media print{
+  nav.tabs,.tools,.btn,.toast,.no-print{display:none!important}
+  body.solo-acta header.mast,body.solo-acta .rule,body.solo-acta .foot{display:none!important}
+  body.solo-acta main{padding:0}
+  .acta{border:0!important;box-shadow:none!important;max-width:none;break-after:page;page-break-after:always}
+  .acta:last-child{break-after:auto;page-break-after:auto}
+  .acta .bd{padding:0!important}
+  @page{margin:14mm}
+  body{background:#fff;font-size:10.5px} main{padding:0;max-width:none}
+  .card{box-shadow:none;break-inside:avoid} .tw{overflow:visible;max-height:none}
+  thead th{position:static}
+}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="mast-in">
+    <div>
+      <div class="seal">Fundación Mariana de Jesús</div>
+      <div class="motto">En todo amar y servir</div>
+    </div>
+    <div style="border-left:1px solid #33435A;padding-left:20px">
+      <h1>Control de vacaciones · Segmento de ley y adicionales por antigüedad</h1>
+      <div class="sub">Código del Trabajo del Ecuador, Arts. 69 – 76 · Dirección de Desarrollo Organizacional y Talento Humano</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="stamp">
+      <div>Propuesta v3 · maqueta editable</div>
+      <div id="stampFecha">—</div>
+      <div id="stampGuardado" style="color:#6D8199">sin guardar</div>
+    </div>
+  </div>
+</header>
+<div class="rule"></div>
+
+<nav class="tabs"><div class="tabs-in" id="tabs" role="tablist"></div></nav>
+
+<main id="view" role="main"></main>
+
+<div class="foot">
+  Herramienta interna de gestión. La valoración monetaria es referencial: el Art. 71 CT liquida las vacaciones sobre la veinticuatroava parte de lo percibido en el año de servicio, mientras que este cuadro usa sueldo ÷ 30 por día.
+  Los 15 días de ley son irrenunciables y no se compensan en dinero durante la relación laboral (Art. 72); solo los días adicionales por antigüedad admiten compensación económica (Art. 69, inc. 2).
+</div>
+
+<div class="toast" id="toast"></div>
+
+<dialog id="dlg">
+  <div class="hd"><h2 id="dlgTit" style="font-size:15px">—</h2><button class="btn g sm" id="dlgX">Cerrar</button></div>
+  <div class="bd" id="dlgBd"></div>
+  <div class="ft" id="dlgFt"></div>
+</dialog>
+
+<script>
+var SEED = {"v":3,"params":{"diasBase":15,"umbralAnios":5,"topeAdic":15,"acumMax":3,"divisor":30,"redondearDia":true,"tramoCorto":2,"tramoLargo":5,"conteo":"calendario","permitirAntic":false,"avisoDias":180,"avisoPrevio":90,"maxSimultaneos":2,"periodosFuturos":1,"fechaCorte":"2026-07-09","hoyManual":"","feriados":[{"f":"2026-01-01","n":"Año Nuevo"},{"f":"2026-02-16","n":"Carnaval"},{"f":"2026-02-17","n":"Carnaval"},{"f":"2026-04-03","n":"Viernes Santo"},{"f":"2026-05-01","n":"Día del Trabajo"},{"f":"2026-05-24","n":"Batalla de Pichincha"},{"f":"2026-08-10","n":"Primer Grito de Independencia"},{"f":"2026-10-09","n":"Independencia de Guayaquil"},{"f":"2026-11-02","n":"Día de los Difuntos"},{"f":"2026-11-03","n":"Independencia de Cuenca"},{"f":"2026-12-25","n":"Navidad"},{"f":"2027-01-01","n":"Año Nuevo (referencial)"},{"f":"2027-02-08","n":"Carnaval (referencial)"},{"f":"2027-02-09","n":"Carnaval (referencial)"},{"f":"2027-03-26","n":"Viernes Santo (referencial)"},{"f":"2027-05-01","n":"Día del Trabajo (referencial)"},{"f":"2027-05-24","n":"Batalla de Pichincha (referencial)"},{"f":"2027-08-10","n":"Primer Grito de Independencia (referencial)"},{"f":"2027-10-09","n":"Independencia de Guayaquil (referencial)"},{"f":"2027-11-02","n":"Día de los Difuntos (referencial)"},{"f":"2027-11-03","n":"Independencia de Cuenca (referencial)"},{"f":"2027-12-25","n":"Navidad (referencial)"}],"vedas":[],"areas":["—","DIRECCIÓN EJECUTIVA","COORDINACIÓN ADMINISTRATIVA QUITO","COORDINACIÓN ADMINISTRATIVA GUAYAQUIL","LEGAL","GESTIÓN DE TALENTO HUMANO Y DESARROLLO ORGANIZACIONAL","TECNOLOGIA DE LA INFORMACIÓN","CREAR LA DOLOROSA","PROGRAMA DE EDUCACIÓN RURAL","PREVENCIÓN SALUD","CENTRO MÉDICO SAN IGNACIO DE LOYOLA","CASA MUSEO MARIA AUGUSTA URRUTIA","CASA DE EJERCICIOS ESPIRITUALES"],"org":"Fundación Mariana de Jesús","lema":"En todo amar y servir","fuente":"Los datos se cargan desde la hoja de cálculo","umbralAlto":20,"umbralMedio":10,"panel":{"grupos":true,"niveles":true,"disp":true,"hist":true,"meses":true,"riesgo":true,"top":true},"docPrefijo":"FMDJ-TH-VAC","docSeq":0,"firmas":[{"rol":"Solicita","nombre":"{colaborador}","cargo":"{cargo}"},{"rol":"Avala","nombre":"","cargo":"Jefatura inmediata"},{"rol":"Verifica","nombre":"","cargo":"Analista de Talento Humano"},{"rol":"Autoriza","nombre":"","cargo":"Director de Desarrollo Organizacional"}],"nubeUrl":"","nubeToken":"","nubeAuto":true},"empleados":[],"consolidado":{},"movimientos":[]};
+
+/* =====================================================================
+   MOTOR DE CÁLCULO — sin dependencias del DOM (probado por separado)
+   Reglas: Art. 69 (15 días + 1 por año excedente del 5.º, tope 15),
+   Art. 71 (valoración), Art. 72 (irrenunciabilidad del segmento de ley),
+   Art. 75 (acumulación de hasta 3 períodos, goce en el 4.º).
+   ===================================================================== */
+var E = (function () {
+  var MS = 86400000;
+  var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  var MESESL = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+  function pd(s) { if (!s) return null; var p = String(s).slice(0, 10).split('-'); if (p.length < 3) return null; var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); return isNaN(d.getTime()) ? null : d; }
+  function fd(d) { return d ? d.toISOString().slice(0, 10) : ''; }
+  function ad(d, n) { return new Date(d.getTime() + n * MS); }
+  function ay(d, n) {
+    var y = d.getUTCFullYear() + n, m = d.getUTCMonth(), day = d.getUTCDate();
+    var last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(y, m, Math.min(day, last)));
+  }
+  function dd(a, b) { return Math.round((b.getTime() - a.getTime()) / MS); }
+  function hoyUTC() { var n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); }
+  function dmy(s) { var d = pd(s); if (!d) return '—'; return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear(); }
+  function dmyc(s) { var d = pd(s); if (!d) return '—'; return d.getUTCDate() + ' ' + MESES[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
+  function r2(n) { return Math.round((+n + Number.EPSILON) * 100) / 100; }
+  function money(n) { return (n < 0 ? '−' : '') + '$' + Math.abs(r2(n)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  function diaSem(d) { return d ? DIAS[d.getUTCDay()] : ''; }
+  function sigHabil(d, fer) {
+    var x = ad(d, 1), g = 0;
+    while (g++ < 40 && (x.getUTCDay() === 0 || x.getUTCDay() === 6 || esFeriado(x, fer || []))) x = ad(x, 1);
+    return x;
+  }
+  function aniosCumplidos(ing, hoy) { if (!ing) return 0; var k = 0; while (k < 90 && ay(ing, k + 1).getTime() <= hoy.getTime()) k++; return k; }
+
+  /* -------- Períodos anuales de servicio -------- */
+  function periodos(emp, P, hoy) {
+    var ing = pd(emp.ing); if (!ing) return [];
+    var base = (emp.base !== '' && emp.base != null) ? +emp.base : +P.diasBase;
+    var tope = (emp.tope !== '' && emp.tope != null) ? +emp.tope : +P.topeAdic;
+    var k = aniosCumplidos(ing, hoy);
+    var hasta = k + 1 + (+P.periodosFuturos || 1);
+    var out = [];
+    for (var n = 1; n <= hasta; n++) {
+      var d0 = ay(ing, n - 1), dex = ay(ing, n), d1 = ad(dex, -1);
+      var adic = emp.sinAdic ? 0 : Math.max(0, Math.min(tope, n - (+P.umbralAnios)));
+      out.push({
+        n: n, desde: d0, hasta: d1, exigible: dex, cerrado: n <= k,
+        ley: base, adic: adic, total: base + adic,
+        estado: n <= k ? 'Devengado' : (n === k + 1 ? 'En curso' : 'Futuro'),
+        vence: ay(dex, +P.acumMax)
+      });
+    }
+    return out;
+  }
+
+  /* -------- Conteo de días de un movimiento -------- */
+  function esFeriado(d, fer) { var s = fd(d); for (var i = 0; i < fer.length; i++) if (fer[i].f === s) return true; return false; }
+  function contarDias(desde, hasta, fer) {
+    var a = pd(desde), b = pd(hasta); if (!a || !b || b < a) return { cal: 0, hab: 0 };
+    var cal = dd(a, b) + 1, hab = 0;
+    for (var i = 0; i < cal; i++) { var d = ad(a, i), w = d.getUTCDay(); if (w !== 0 && w !== 6 && !esFeriado(d, fer)) hab++; }
+    return { cal: cal, hab: hab };
+  }
+  function diasMov(m, emp, P) {
+    var c = contarDias(m.desde, m.hasta, P.feriados || []);
+    var modo = (emp && emp.conteo) ? emp.conteo : P.conteo;
+    var auto = modo === 'habiles' ? c.hab : c.cal;
+    var usa = (m.dias !== '' && m.dias != null) ? +m.dias : auto;
+    return { cal: c.cal, hab: c.hab, auto: auto, dias: usa, manual: (m.dias !== '' && m.dias != null) };
+  }
+
+  /* -------- Imputación FIFO por segmentos -------- */
+  function consumir(rows, seg, dias, prefN, permitirAntic) {
+    var imp = [], rest = dias;
+    var elig = rows.filter(function (r) { return r.p.cerrado || permitirAntic; });
+    if (prefN) {
+      var pref = elig.filter(function (r) { return r.p.n === +prefN; });
+      elig = pref.concat(elig.filter(function (r) { return r.p.n !== +prefN; }));
+    }
+    var segs = seg === 'ley' ? ['ley'] : seg === 'adic' ? ['adic'] : ['ley', 'adic'];
+    for (var i = 0; i < elig.length && rest > 0; i++) {
+      var r = elig[i];
+      for (var j = 0; j < segs.length && rest > 0; j++) {
+        var s = segs[j];
+        var cap = s === 'ley' ? r.p.ley : r.p.adic;
+        var used = s === 'ley' ? r.gLey : (r.gAdic + r.pAdic);
+        var free = Math.max(0, cap - used);
+        if (free <= 0) continue;
+        var take = Math.min(free, rest);
+        if (s === 'ley') r.gLey += take; else r.gAdic += take;
+        rest -= take; imp.push({ n: r.p.n, seg: s, dias: take });
+      }
+    }
+    return { imp: imp, exceso: rest };
+  }
+
+  /* -------- Saldos de un colaborador -------- */
+  function saldos(emp, DB, hoy) {
+    var P = DB.params;
+    var pers = periodos(emp, P, hoy);
+    var rows = pers.map(function (p) { return { p: p, consol: 0, gLey: 0, gAdic: 0, pAdic: 0, avisos: [] }; });
+    var byN = {}; rows.forEach(function (r) { byN[r.p.n] = r; });
+    var huerfanos = 0;
+
+    // 1) Consolidado inicial (imputado al período; ley primero)
+    var cons = (DB.consolidado || {})[emp.cod] || {};
+    Object.keys(cons).forEach(function (k) {
+      var v = +cons[k] || 0; if (!v) return; var r = byN[+k];
+      if (!r) { huerfanos += v; return; }
+      r.consol = v;
+      var ley = Math.min(v, r.p.ley), adic = Math.min(Math.max(0, v - ley), r.p.adic);
+      r.gLey += ley; r.gAdic += adic;
+      if (v > r.p.total) r.avisos.push('El consolidado (' + v + ') excede el total habilitado (' + r.p.total + ')');
+    });
+
+    // 2) Movimientos firmes, en orden cronológico
+    var movs = (DB.movimientos || []).filter(function (m) { return m.cod === emp.cod; })
+      .sort(function (a, b) { return String(a.desde).localeCompare(String(b.desde)); });
+    var firmes = [], props = [];
+    movs.forEach(function (m) { (m.estado === 'Propuesta' ? props : firmes).push(m); });
+
+    var det = {};
+    firmes.forEach(function (m) {
+      var dm = diasMov(m, emp, P);
+      var seg = m.estado === 'Pagada' ? 'adic' : (m.seg || 'auto');
+      var pre = rows.map(function (r) { return r.pAdic; });
+      var res;
+      if (m.estado === 'Pagada') {
+        // Compensación en dinero: solo consume el segmento de adicionales
+        res = { imp: [], exceso: dm.dias };
+        var rest = dm.dias;
+        var elig = rows.filter(function (r) { return r.p.cerrado; });
+        if (m.per) { var pf = elig.filter(function (r) { return r.p.n === +m.per; }); elig = pf.concat(elig.filter(function (r) { return r.p.n !== +m.per; })); }
+        for (var i = 0; i < elig.length && rest > 0; i++) {
+          var r = elig[i], free = Math.max(0, r.p.adic - r.gAdic - r.pAdic);
+          if (!free) continue; var t = Math.min(free, rest); r.pAdic += t; rest -= t; res.imp.push({ n: r.p.n, seg: 'adic', dias: t });
+        }
+        res.exceso = rest;
+      } else {
+        res = consumir(rows, seg, dm.dias, m.per, !!P.permitirAntic);
+      }
+      det[m.id] = { dias: dm, imp: res.imp, exceso: res.exceso };
+      void pre;
+    });
+
+    // 3) Propuestas (proyección: no afectan el saldo actual)
+    var proy = rows.map(function (r) { return { n: r.p.n, gLey: r.gLey, gAdic: r.gAdic, pAdic: r.pAdic }; });
+    var shadow = rows.map(function (r) { return { p: r.p, gLey: r.gLey, gAdic: r.gAdic, pAdic: r.pAdic, avisos: [] }; });
+    props.sort(function (a, b) { return String(a.desde).localeCompare(String(b.desde)); }).forEach(function (m) {
+      var dm = diasMov(m, emp, P);
+      var res = consumir(shadow, m.seg || 'auto', dm.dias, m.per, true);
+      det[m.id] = { dias: dm, imp: res.imp, exceso: res.exceso, proyectado: true };
+    });
+
+    // 4) Derivados por período
+    var T = { devLey: 0, devAdic: 0, dev: 0, gozLey: 0, gozAdic: 0, pagAdic: 0, pendLey: 0, pendAdic: 0, pend: 0, vencidos: 0, porVencer: 0, consol: 0 };
+    rows.forEach(function (r, i) {
+      var p = r.p;
+      r.leyPend = Math.max(0, p.ley - r.gLey);
+      r.adicPend = Math.max(0, p.adic - r.gAdic - r.pAdic);
+      r.pend = p.cerrado ? r.leyPend + r.adicPend : 0;
+      r.proyPend = p.cerrado ? Math.max(0, p.ley - shadow[i].gLey) + Math.max(0, p.adic - shadow[i].gAdic - shadow[i].pAdic) : 0;
+      r.estadoLey = !p.cerrado ? (p.estado === 'En curso' ? 'En curso' : 'Futuro')
+        : r.gLey >= p.ley ? 'Cumplido' : r.gLey > 0 ? 'Parcial' : 'Pendiente';
+      r.dias2Vence = dd(hoy, p.vence);
+      r.riesgo = (p.cerrado && r.pend > 0) ? (r.dias2Vence < 0 ? 'Vencido' : r.dias2Vence <= (+P.avisoDias || 180) ? 'Por vencer' : 'Vigente') : '—';
+      if (r.riesgo === 'Vencido') T.vencidos += r.pend;
+      if (r.riesgo === 'Por vencer') T.porVencer += r.pend;
+      if (p.cerrado) { T.devLey += p.ley; T.devAdic += p.adic; T.dev += p.total; T.pendLey += r.leyPend; T.pendAdic += r.adicPend; }
+      T.gozLey += r.gLey; T.gozAdic += r.gAdic; T.pagAdic += r.pAdic; T.consol += r.consol;
+    });
+    T.pend = T.pendLey + T.pendAdic;
+    T.proyPend = rows.reduce(function (a, r) { return a + r.proyPend; }, 0);
+    T.valorDia = valorDia(emp, P);
+    T.pasivo = r2(T.pend * T.valorDia);
+    T.pasivoProy = r2(T.proyPend * T.valorDia);
+    T.huerfanos = huerfanos;
+    T.anios = aniosCumplidos(pd(emp.ing), hoy);
+    T.enCurso = rows.filter(function (r) { return r.p.estado === 'En curso'; })[0] || null;
+    var ult = rows.filter(function (r) { return r.p.cerrado; }).pop();
+    T.ultimo = ult || null;
+    T.alerta75 = T.vencidos > 0 ? 'Vencido' : T.porVencer > 0 ? 'Por vencer' : (T.pend > 0 ? 'Vigente' : 'Sin saldo');
+    return { rows: rows, tot: T, det: det, movs: movs, shadow: shadow };
+  }
+
+  function valorDia(emp, P) { var v = (+emp.sue || 0) / (+P.divisor || 30); return P.redondearDia ? r2(v) : v; }
+
+  /* -------- Consolidado institucional -------- */
+  function consolidar(DB, hoy) {
+    var out = { emp: {}, tot: { dev: 0, devLey: 0, devAdic: 0, gozLey: 0, gozAdic: 0, pagAdic: 0, pendLey: 0, pendAdic: 0, pend: 0, pasivo: 0, vencidos: 0, porVencer: 0, proyPend: 0, n: 0, sinFecha: 0, provision: 0 } };
+    DB.empleados.forEach(function (e) {
+      var s = saldos(e, DB, hoy);
+      out.emp[e.cod] = s;                       // se calcula siempre: un inactivo conserva su saldo para la liquidación
+      if (e.activo === false) return;           // pero no suma a los totales institucionales
+      out.tot.n++;
+      if (!e.ing) out.tot.sinFecha++;
+      ['dev', 'devLey', 'devAdic', 'gozLey', 'gozAdic', 'pagAdic', 'pendLey', 'pendAdic', 'pend', 'vencidos', 'porVencer', 'proyPend'].forEach(function (k) { out.tot[k] += s.tot[k]; });
+      out.tot.pasivo = r2(out.tot.pasivo + s.tot.pasivo);
+      out.tot.provision = r2(out.tot.provision + (+e.sue || 0) / 24);
+    });
+    return out;
+  }
+
+  /* -------- Propuesta automática de plan -------- */
+  function proximoLunes(d) { var x = new Date(d.getTime()); while (x.getUTCDay() !== 1) x = ad(x, 1); return x; }
+  function solapa(a1, a2, b1, b2) { return a1 <= b2 && b1 <= a2; }
+
+  function generarPlan(DB, hoy, opt) {
+    opt = opt || {};
+    var P = DB.params;
+    var inicio = pd(opt.desde) || ad(hoy, +P.avisoPrevio || 90);
+    var fin = ay(inicio, 1);
+    var maxArea = +opt.maxArea || +P.maxSimultaneos || 2;
+    var ocup = [];   // {area, d1, d2}
+    (DB.movimientos || []).forEach(function (m) {
+      if (m.estado === 'Pagada') return;
+      var e = DB.empleados.filter(function (x) { return x.cod === m.cod; })[0]; if (!e) return;
+      var d1 = pd(m.desde), d2 = pd(m.hasta); if (!d1 || !d2) return;
+      ocup.push({ area: e.area || '—', d1: d1, d2: d2 });
+    });
+    var C = consolidar(DB, hoy);
+    var cand = DB.empleados.filter(function (e) { return e.activo !== false && e.ing && C.emp[e.cod] && C.emp[e.cod].tot.pend > 0; })
+      .map(function (e) {
+        var s = C.emp[e.cod];
+        var prim = s.rows.filter(function (r) { return r.p.cerrado && r.pend > 0; })[0];
+        return { e: e, s: s, vence: prim ? prim.p.vence : ay(hoy, 9), per: prim ? prim.p.n : null, pend: s.tot.pend, pendLey: s.tot.pendLey, pendAdic: s.tot.pendAdic };
+      })
+      .sort(function (a, b) { return (a.vence - b.vence) || (b.pend - a.pend); });
+
+    var nuevos = [], seq = Date.now();
+    cand.forEach(function (c) {
+      var area = c.e.area || '—';
+      var bloques = [];
+      if (c.pendLey > 0) bloques.push({ seg: 'ley', dias: Math.min(c.pendLey, +P.diasBase) });
+      if (c.pendAdic > 0) {
+        var tl = +P.tramoLargo || 5, tc = +P.tramoCorto || 2, q = c.pendAdic;
+        bloques.push({ seg: 'adic', dias: q >= tl ? tl : q >= tc ? tc : q });
+      }
+      var cursor = inicio;
+      bloques.forEach(function (b) {
+        var start = proximoLunes(cursor), ok = false, guard = 0;
+        while (!ok && guard++ < 80) {
+          var d1 = start, d2 = ad(start, b.dias - 1);
+          var choques = ocup.filter(function (o) { return o.area === area && solapa(d1, d2, o.d1, o.d2); }).length;
+          var veda = (P.vedas || []).some(function (v) { var v1 = pd(v.desde), v2 = pd(v.hasta); return v1 && v2 && solapa(d1, d2, v1, v2); });
+          if (choques < maxArea && !veda && d1 < fin) { ok = true; } else { start = ad(start, 7); }
+        }
+        if (!ok) return;
+        var d2f = ad(start, b.dias - 1);
+        ocup.push({ area: area, d1: start, d2: d2f });
+        nuevos.push({
+          id: 'P' + (seq++), cod: c.e.cod, seg: b.seg, estado: 'Propuesta',
+          desde: fd(start), hasta: fd(d2f), dias: '', per: c.per || '',
+          origen: 'auto', obs: b.seg === 'ley' ? 'Segmento de ley — período ' + (c.per || '') : 'Tramo de adicionales (política interna)'
+        });
+        cursor = ad(d2f, 7);
+      });
+    });
+    return nuevos;
+  }
+
+  /* -------- Utilidades de calendario para el cronograma -------- */
+  function rangoMeses(desdeYM, n) {
+    var p = String(desdeYM).split('-'), y = +p[0], m = +p[1] - 1;
+    var d0 = new Date(Date.UTC(y, m, 1)), d1 = new Date(Date.UTC(y, m + n, 0));
+    var meses = [];
+    for (var i = 0; i < n; i++) {
+      var a = new Date(Date.UTC(y, m + i, 1)), b = new Date(Date.UTC(y, m + i + 1, 0));
+      meses.push({ i: i, y: a.getUTCFullYear(), m: a.getUTCMonth(), d0: a, d1: b, dias: dd(a, b) + 1, et: MESES[a.getUTCMonth()], lg: MESESL[a.getUTCMonth()] });
+    }
+    return { d0: d0, d1: d1, total: dd(d0, d1) + 1, meses: meses };
+  }
+  function pct(rg, d) { return (dd(rg.d0, d) / rg.total) * 100; }
+
+  function csv(rows, sep) {
+    sep = sep || ';';
+    return '\ufeff' + rows.map(function (r) {
+      return r.map(function (c) {
+        var s = c == null ? '' : String(c);
+        return /["\n;,]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }).join(sep);
+    }).join('\r\n');
+  }
+
+  return {
+    pd: pd, fd: fd, ad: ad, ay: ay, dd: dd, dmy: dmy, dmyc: dmyc, r2: r2, money: money, hoyUTC: hoyUTC,
+    MESES: MESES, MESESL: MESESL, aniosCumplidos: aniosCumplidos, periodos: periodos, contarDias: contarDias,
+    diasMov: diasMov, saldos: saldos, consolidar: consolidar, valorDia: valorDia, generarPlan: generarPlan,
+    rangoMeses: rangoMeses, pct: pct, csv: csv, proximoLunes: proximoLunes, diaSem: diaSem, sigHabil: sigHabil
+  };
+})();
+
+/* =====================================================================
+   GRÁFICOS — SVG puro, sin librerías. Todos usan las variables de color
+   del tema, se escalan al ancho disponible y son navegables al clic.
+   ===================================================================== */
+var G = (function () {
+  function n2(x) { return Math.round(x * 100) / 100; }
+  function marco(w, h, inner) {
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
+  }
+  function T(x, y, s, o) {
+    o = o || {};
+    return '<text x="' + n2(x) + '" y="' + n2(y) + '" fill="' + (o.fill || 'var(--ink2)') + '" font-size="' + (o.size || 10) + '"' +
+      ' font-family="' + (o.mono ? 'var(--mono)' : 'var(--sans)') + '" text-anchor="' + (o.a || 'start') + '"' +
+      (o.w ? ' font-weight="' + o.w + '"' : '') + (o.op ? ' opacity="' + o.op + '"' : '') + '>' + esc(s) + '</text>';
+  }
+  function corto(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+  function esc2(s) { return esc(s); }
+  function ticks(max, n) {
+    var paso = Math.pow(10, Math.floor(Math.log10(max / n || 1)));
+    var m = max / n / paso;
+    paso *= m >= 5 ? 10 : m >= 2 ? 5 : m >= 1 ? 2 : 1;
+    var out = []; for (var v = 0; v <= max + paso * 0.001; v += paso) out.push(Math.round(v * 100) / 100);
+    return out;
+  }
+
+  /* ---- barras horizontales apiladas por grupo ---- */
+  function grupos(datos, o) {
+    o = o || {};
+    var W = 620, LX = o.lx || 196, RX = 74, fila = 24, top = 26;
+    var H = top + Math.max(1, datos.length) * fila + 10;
+    if (!datos.length) return '<div class="empty">Sin datos para agrupar</div>';
+    var max = Math.max.apply(null, datos.map(function (d) { return d.v; }).concat([0.001]));
+    var BW = W - LX - RX;
+    var tk = ticks(max, 4);
+    var s = '';
+    tk.forEach(function (t) {
+      var x = LX + (t / max) * BW;
+      s += '<line x1="' + n2(x) + '" y1="' + (top - 8) + '" x2="' + n2(x) + '" y2="' + (H - 12) + '" stroke="var(--line2)" stroke-width="1"/>';
+      s += T(x, top - 12, o.fmt ? o.fmt(t) : t, { a: 'middle', size: 9, fill: 'var(--faint)', mono: true });
+    });
+    datos.forEach(function (d, i) {
+      var y = top + i * fila, h = 14;
+      var wA = (d.a / max) * BW, wB = (d.b / max) * BW;
+      s += '<g style="cursor:pointer" data-act="' + (o.act || 'filtArea') + '" data-k="' + esc(d.k) + '">';
+      s += '<rect x="0" y="' + y + '" width="' + W + '" height="' + (fila - 2) + '" fill="transparent"/>';
+      s += T(LX - 8, y + 11, corto(d.lab, o.chars || 26), { a: 'end', size: 10.5, fill: 'var(--ink)' });
+      s += '<title>' + esc(d.lab + ' · ' + d.tip) + '</title>';
+      if (wA > 0.4) s += '<rect x="' + LX + '" y="' + y + '" width="' + n2(wA) + '" height="' + h + '" fill="var(--ley)" rx="1"/>';
+      if (wB > 0.4) s += '<rect x="' + n2(LX + wA) + '" y="' + y + '" width="' + n2(wB) + '" height="' + h + '" fill="var(--adic)" rx="1"/>';
+      s += T(LX + wA + wB + 6, y + 11, d.et, { size: 10.5, mono: true, fill: 'var(--ink)', w: 600 });
+      if (o.sub) s += T(LX - 8, y + 20, o.sub(d), { a: 'end', size: 8.5, fill: 'var(--faint)' });
+      s += '</g>';
+    });
+    return marco(W, H, s);
+  }
+
+  /* ---- anillo ---- */
+  function anillo(segs, centro, sub) {
+    var W = 190, H = 190, cx = 95, cy = 95, R = 78, ri = 50;
+    var tot = segs.reduce(function (a, s) { return a + s.v; }, 0);
+    var s = '';
+    if (!tot) {
+      s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + ((R + ri) / 2) + '" fill="none" stroke="var(--line2)" stroke-width="' + (R - ri) + '"/>';
+    } else {
+      var a0 = -Math.PI / 2;
+      segs.forEach(function (g) {
+        if (!g.v) return;
+        var a1 = a0 + (g.v / tot) * Math.PI * 2;
+        if (g.v / tot > 0.9999) {
+          s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + ((R + ri) / 2) + '" fill="none" stroke="' + g.c + '" stroke-width="' + (R - ri) + '"/>';
+        } else {
+          var la = (a1 - a0) > Math.PI ? 1 : 0;
+          var p = function (a, r) { return n2(cx + r * Math.cos(a)) + ' ' + n2(cy + r * Math.sin(a)); };
+          s += '<path d="M' + p(a0, R) + 'A' + R + ' ' + R + ' 0 ' + la + ' 1 ' + p(a1, R) +
+            'L' + p(a1, ri) + 'A' + ri + ' ' + ri + ' 0 ' + la + ' 0 ' + p(a0, ri) + 'Z" fill="' + g.c + '"' +
+            (g.k ? ' style="cursor:pointer" data-act="filtCarga" data-k="' + g.k + '"' : '') + '><title>' + esc(g.lab + ': ' + g.v) + '</title></path>';
+        }
+        a0 = a1;
+      });
+    }
+    s += T(cx, cy + 2, centro, { a: 'middle', size: 26, mono: true, w: 700, fill: 'var(--ink)' });
+    s += T(cx, cy + 17, sub, { a: 'middle', size: 9, fill: 'var(--mute)' });
+    return marco(W, H, s);
+  }
+
+  /* ---- dispersión ---- */
+  function dispersion(pts, o) {
+    o = o || {};
+    var W = 620, H = 250, L = 44, R = 14, TT = 16, B = 30;
+    if (!pts.length) return '<div class="empty">Sin datos</div>';
+    var mx = Math.max.apply(null, pts.map(function (p) { return p.x; }).concat([1]));
+    var my = Math.max.apply(null, pts.map(function (p) { return p.y; }).concat([o.linea || 1, 1]));
+    mx = Math.ceil(mx / 5) * 5; my = Math.ceil(my / 10) * 10;
+    var mr = Math.max.apply(null, pts.map(function (p) { return p.r; }).concat([1]));
+    var px = function (x) { return L + (x / mx) * (W - L - R); };
+    var py = function (y) { return H - B - (y / my) * (H - B - TT); };
+    var s = '';
+    ticks(my, 4).forEach(function (t) {
+      s += '<line x1="' + L + '" y1="' + n2(py(t)) + '" x2="' + (W - R) + '" y2="' + n2(py(t)) + '" stroke="var(--line2)"/>';
+      s += T(L - 6, py(t) + 3, t, { a: 'end', size: 9, mono: true, fill: 'var(--faint)' });
+    });
+    ticks(mx, 6).forEach(function (t) {
+      s += T(px(t), H - B + 14, t, { a: 'middle', size: 9, mono: true, fill: 'var(--faint)' });
+    });
+    if (o.linea) {
+      s += '<line x1="' + L + '" y1="' + n2(py(o.linea)) + '" x2="' + (W - R) + '" y2="' + n2(py(o.linea)) + '" stroke="var(--risk)" stroke-dasharray="4 3" stroke-width="1.2"/>';
+      s += T(W - R, py(o.linea) - 5, 'carga alta ' + o.linea + ' d', { a: 'end', size: 9, fill: 'var(--risk)' });
+    }
+    pts.forEach(function (p) {
+      var r = 3.5 + (p.r / mr) * 6;
+      s += '<circle cx="' + n2(px(p.x)) + '" cy="' + n2(py(p.y)) + '" r="' + n2(r) + '" fill="' + p.c + '" fill-opacity=".72" stroke="#fff" stroke-width="1"' +
+        ' style="cursor:pointer" data-act="verEmp" data-cod="' + p.cod + '"><title>' + esc(p.lab) + '</title></circle>';
+    });
+    s += T(W / 2, H - 4, o.ejeX || 'Años de servicio', { a: 'middle', size: 9, fill: 'var(--mute)' });
+    s += T(4, TT - 4, o.ejeY || 'Días pendientes', { size: 9, fill: 'var(--mute)' });
+    return marco(W, H, s);
+  }
+
+  /* ---- columnas (histograma / serie mensual) ---- */
+  function columnas(datos, o) {
+    o = o || {};
+    var W = 620, H = o.h || 200, L = 34, R = 10, TT = 20, B = 34;
+    var max = Math.max.apply(null, datos.map(function (d) { return d.a + (d.b || 0); }).concat([1]));
+    var bw = (W - L - R) / datos.length;
+    var py = function (v) { return H - B - (v / max) * (H - B - TT); };
+    var s = '';
+    ticks(max, 3).forEach(function (t) {
+      s += '<line x1="' + L + '" y1="' + n2(py(t)) + '" x2="' + (W - R) + '" y2="' + n2(py(t)) + '" stroke="var(--line2)"/>';
+      s += T(L - 5, py(t) + 3, t, { a: 'end', size: 9, mono: true, fill: 'var(--faint)' });
+    });
+    datos.forEach(function (d, i) {
+      var x = L + i * bw + bw * 0.18, w = bw * 0.64;
+      var ha = (d.a / max) * (H - B - TT), hb = ((d.b || 0) / max) * (H - B - TT);
+      s += '<g' + (d.k ? ' style="cursor:pointer" data-act="' + (o.act || 'filtCarga') + '" data-k="' + esc(d.k) + '"' : '') + '>';
+      s += '<title>' + esc(d.tip || (d.lab + ': ' + (d.a + (d.b || 0)))) + '</title>';
+      if (ha > 0.5) s += '<rect x="' + n2(x) + '" y="' + n2(H - B - ha) + '" width="' + n2(w) + '" height="' + n2(ha) + '" fill="' + (d.c || 'var(--ley)') + '" rx="1"/>';
+      if (hb > 0.5) s += '<rect x="' + n2(x) + '" y="' + n2(H - B - ha - hb) + '" width="' + n2(w) + '" height="' + n2(hb) + '" fill="' + (o.c2 || 'var(--adic)') + '" fill-opacity=".65" rx="1"/>';
+      if (d.a + (d.b || 0)) s += T(x + w / 2, H - B - ha - hb - 4, d.a + (d.b || 0), { a: 'middle', size: 9.5, mono: true, w: 600, fill: 'var(--ink)' });
+      s += T(x + w / 2, H - B + 13, d.lab, { a: 'middle', size: 9, fill: 'var(--ink2)' });
+      if (d.lab2) s += T(x + w / 2, H - B + 24, d.lab2, { a: 'middle', size: 8.5, fill: 'var(--faint)' });
+      s += '</g>';
+    });
+    return marco(W, H, s);
+  }
+
+  /* ---- barra apilada única ---- */
+  function barra(segs, alto) {
+    var W = 620, H = alto || 30, tot = segs.reduce(function (a, s) { return a + s.v; }, 0) || 1, x = 0, s = '';
+    segs.forEach(function (g) {
+      var w = (g.v / tot) * W; if (w <= 0) return;
+      s += '<rect x="' + n2(x) + '" y="0" width="' + n2(w) + '" height="' + H + '" fill="' + g.c + '"><title>' + esc(g.lab + ': ' + g.v) + '</title></rect>';
+      if (w > 46) s += T(x + w / 2, H / 2 + 4, g.v, { a: 'middle', size: 11, mono: true, w: 700, fill: '#fff' });
+      x += w;
+    });
+    return marco(W, H, s);
+  }
+
+  return { grupos: grupos, anillo: anillo, dispersion: dispersion, columnas: columnas, barra: barra, corto: corto, ticks: ticks };
+})();
+
+/* =====================================================================
+   INTERFAZ — estado, vistas y edición en línea
+   ===================================================================== */
+var DB = null, C = null;
+var UI = {
+  view: 'panel', q: '', area: '', carga: '', orden: 'nom', selEmp: '', filtro: 'saldo', futuros: false, reglas: false, sel: {}, draft: null,
+  panelMetrica: 'dias', panelBase: 'total', panelGrupo: 'area',
+  aprobCod: '', actaDetalle: false, actaHist: true, actaExc: [],
+  cronoDesde: '', cronoMeses: 12, cronoGrupo: true, cronoProp: true,
+  planAnio: 0, movFiltro: '', movEstado: '', dirty: false
+};
+var TABS = [
+  ['panel', 'Panel de control'], ['equipo', 'Colaboradores'], ['derechos', 'Derechos por período'],
+  ['movs', 'Registro de goce'], ['crono', 'Cronograma'], ['plan', 'Plan anual'],
+  ['aprob', 'Aprobación'], ['costos', 'Costos y pasivo'], ['params', 'Parámetros'], ['datos', 'Datos y respaldo']
+];
+
+function HOY() { return DB.params.hoyManual ? (E.pd(DB.params.hoyManual) || E.hoyUTC()) : E.hoyUTC(); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function emp(cod) { for (var i = 0; i < DB.empleados.length; i++) if (DB.empleados[i].cod === cod) return DB.empleados[i]; return null; }
+function nombreCorto(n) { var p = String(n || '').split(' '); return p.length > 2 ? p.slice(0, 2).join(' ') + ' ' + p.slice(2).map(function (x) { return x[0] + '.'; }).join('') : n; }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+/* ---------- constructores de controles ---------- */
+function inp(b, v, t, extra) {
+  return '<input type="' + (t || 'text') + '" data-b="' + b + '" data-fk="' + b + '" value="' + esc(v) + '" ' + (extra || '') + '>';
+}
+function selc(b, v, opts, extra) {
+  var o = opts.map(function (x) {
+    var val = (typeof x === 'string') ? x : x[0], lab = (typeof x === 'string') ? x : x[1];
+    return '<option value="' + esc(val) + '"' + (String(val) === String(v) ? ' selected' : '') + '>' + esc(lab) + '</option>';
+  }).join('');
+  return '<select data-b="' + b + '" data-fk="' + b + '" ' + (extra || '') + '>' + o + '</select>';
+}
+function chk(b, v, lab) {
+  return '<label class="chk"><input type="checkbox" data-b="' + b + '" data-fk="' + b + '"' + (v ? ' checked' : '') + '> ' + esc(lab) + '</label>';
+}
+function cellIn(b, val, t, mw, extra) {
+  return '<td class="cell" style="min-width:' + mw + 'px">' + inp(b, val, t, 'style="min-width:' + (mw - 16) + 'px" ' + (extra || '')) + '</td>';
+}
+function cellSel(b, val, opts, mw) {
+  return '<td class="cell" style="min-width:' + mw + 'px">' + selc(b, val, opts, 'style="min-width:' + (mw - 16) + 'px"') + '</td>';
+}
+function pill(txt, cls) { return '<span class="pill ' + cls + '">' + esc(txt) + '</span>'; }
+function pillRiesgo(r) {
+  return r === 'Vencido' ? pill('Vencido', 'p-risk') : r === 'Por vencer' ? pill('Por vencer', 'p-warn')
+    : r === 'Vigente' ? pill('Vigente', 'p-ok') : '<span class="pill p-mute">—</span>';
+}
+function pillLey(e, r) {
+  if (e === 'Cumplido') return pill('Cumplido', 'p-ok');
+  if (e === 'Parcial') return pill('Parcial ' + r.gLey + '/' + r.p.ley, 'p-warn');
+  if (e === 'Pendiente') return pill('Sin gozar', 'p-risk');
+  return pill(e, 'p-mute');
+}
+function kpi(k, v, f, cls) { return '<div class="kpi ' + (cls || '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="f">' + f + '</div></div>'; }
+
+/* ---------- cinta de períodos (elemento firma) ---------- */
+function ribbon(s, big) {
+  var max = 1; s.rows.forEach(function (r) { max = Math.max(max, r.p.total); });
+  var h = s.rows.map(function (r) {
+    var p = r.p, fl = '';
+    if (p.total) {
+      var wl = (Math.min(r.gLey, p.ley) / p.total) * 100;
+      var wa = ((r.gAdic + r.pAdic) / p.total) * 100;
+      fl = '<i class="fl ley" style="width:' + wl.toFixed(1) + '%"></i>' +
+        '<i class="fl adic" style="left:' + wl.toFixed(1) + '%;width:' + wa.toFixed(1) + '%"></i>';
+    }
+    var cls = 'yr' + (p.cerrado ? '' : ' cur') + (r.riesgo === 'Vencido' ? ' vencido' : r.riesgo === 'Por vencer' ? ' porvencer' : '');
+    var tt = 'Período ' + p.n + ' · ' + E.dmy(E.fd(p.desde)) + ' a ' + E.dmy(E.fd(p.hasta)) + ' · ' + p.ley + '+' + p.adic + ' días · gozados ' + (r.gLey + r.gAdic) + (r.pAdic ? ' · pagados ' + r.pAdic : '') + ' · pendiente ' + r.pend;
+    return '<div class="' + cls + '" style="flex-grow:' + (p.total / max).toFixed(2) + '" title="' + esc(tt) + '">' + fl + '</div>';
+  }).join('');
+  return '<div class="ribbon' + (big ? ' rib-lg' : '') + '">' + h + '</div>';
+}
+
+/* =====================================================================
+   1 · PANEL DE CONTROL Y TABLERO ANALÍTICO
+   ===================================================================== */
+function agrupar(lista, campo) {
+  var m = {}, P = DB.params;
+  lista.forEach(function (e) {
+    var k = campo === 'cargo' ? (e.cargo || '—') : (e.area || '—');
+    var s = C.emp[e.cod];
+    m[k] = m[k] || { k: k, n: 0, ley: 0, adic: 0, pasLey: 0, pasAdic: 0, alto: 0, riesgo: 0, dev: 0 };
+    m[k].n++;
+    if (!s) return;
+    m[k].ley += s.tot.pendLey; m[k].adic += s.tot.pendAdic; m[k].dev += s.tot.dev;
+    m[k].pasLey += s.tot.pendLey * s.tot.valorDia; m[k].pasAdic += s.tot.pendAdic * s.tot.valorDia;
+    if (s.tot.pend >= +P.umbralAlto) m[k].alto++;
+    m[k].riesgo += s.tot.vencidos + s.tot.porVencer;
+  });
+  return Object.keys(m).map(function (k) { return m[k]; });
+}
+
+function vBienvenida() {
+  var m = NUBE.modo();
+  return '<div class="card" style="border-left:3px solid var(--ley)"><div class="hd"><h2>Primeros pasos</h2>' +
+    '<div class="desc">Este archivo es solo el programa: los datos viven en tu hoja de cálculo</div></div><div class="bd">' +
+    '<div class="grid g3">' +
+    '<div><div class="eyebrow">Paso 1</div><p style="font-size:12.5px;margin:4px 0 8px">Conecta el sistema con tu hoja: pega la dirección terminada en <code>/exec</code> y el token.</p>' +
+    '<button class="btn ' + (m === 'local' ? 'p' : 'g') + '" data-act="irDatos">Configurar la conexión</button></div>' +
+    '<div><div class="eyebrow">Paso 2</div><p style="font-size:12.5px;margin:4px 0 8px">Trae los datos. Si la hoja ya tiene información, se cargan solos; si está vacía, carga tu respaldo JSON.</p>' +
+    '<button class="btn g" data-act="bajarNube">Traer de la nube</button> <button class="btn g" data-act="impJson">Cargar respaldo</button></div>' +
+    '<div><div class="eyebrow">Paso 3</div><p style="font-size:12.5px;margin:4px 0 8px">O empieza desde cero registrando a la primera persona.</p>' +
+    '<button class="btn g" data-act="addEmp">Agregar colaborador</button></div>' +
+    '</div></div></div>';
+}
+
+function vPanel() {
+  var t = C.tot, hoy = HOY(), P = DB.params;
+  if (!DB.empleados.length) return vBienvenida();
+  var act = DB.empleados.filter(function (e) { return e.activo !== false; });
+  var vis = filtrados().filter(function (e) { return e.activo !== false; });
+  var esD = UI.panelMetrica === 'dias', porP = UI.panelBase === 'persona';
+  var pv = P.panel || (P.panel = { grupos: true, niveles: true, disp: true, hist: true, meses: true, riesgo: true, top: true });
+  var A = +P.umbralAlto, M = +P.umbralMedio;
+  var altos = act.filter(function (e) { return C.emp[e.cod] && C.emp[e.cod].tot.pend >= A; });
+
+  /* --- alertas --- */
+  var conLey = 0, sinLey = 0, base = 0;
+  act.forEach(function (e) {
+    var s = C.emp[e.cod]; if (!s || !s.tot.ultimo) return; base++;
+    if (s.tot.ultimo.estadoLey === 'Cumplido') conLey++; else sinLey++;
+  });
+  var propDias = 0, propCosto = 0;
+  DB.movimientos.forEach(function (m) {
+    if (m.estado !== 'Propuesta') return; var e = emp(m.cod); if (!e) return;
+    var d = E.diasMov(m, e, P).dias; propDias += d; propCosto += d * E.valorDia(e, P);
+  });
+  var alertas = [];
+  var sinFecha = act.filter(function (e) { return !e.ing; });
+  if (sinFecha.length) alertas.push(['w', '<b>' + sinFecha.length + ' colaboradores sin fecha de ingreso.</b> Sin ese dato no se generan períodos: ' + sinFecha.map(function (e) { return esc(nombreCorto(e.nom)); }).join(', ') + '.']);
+  if (t.vencidos) alertas.push(['r', '<b>' + t.vencidos + ' días pendientes superan el plazo del Art. 75</b> (más de ' + P.acumMax + ' períodos acumulados). Requieren programación inmediata.']);
+  if (t.porVencer) alertas.push(['w', '<b>' + t.porVencer + ' días vencen en los próximos ' + P.avisoDias + ' días.</b>']);
+  if (altos.length) alertas.push(['w', '<b>' + altos.length + ' colaboradores con carga alta</b> (' + A + ' días o más): ' + altos.slice(0, 6).map(function (e) { return esc(nombreCorto(e.nom)) + ' (' + C.emp[e.cod].tot.pend + ')'; }).join(', ') + (altos.length > 6 ? ' y ' + (altos.length - 6) + ' más' : '') + '.']);
+  if (sinLey) alertas.push(['i', '<b>' + sinLey + ' de ' + base + ' no han gozado íntegros los 15 días de ley del último período cumplido.</b> El Art. 72 los declara irrenunciables.']);
+  var exc = [];
+  DB.empleados.forEach(function (e) { var s = C.emp[e.cod]; if (!s) return; Object.keys(s.det).forEach(function (id) { if (s.det[id].exceso > 0 && !s.det[id].proyectado) exc.push(e.cod); }); });
+  if (exc.length) alertas.push(['r', '<b>Movimientos que exceden el saldo:</b> ' + exc.join(', ') + '.']);
+  if (!alertas.length) alertas.push(['i', 'Sin alertas activas con los parámetros vigentes.']);
+
+  /* --- datos de los visuales --- */
+  var gr = agrupar(vis, UI.panelGrupo).map(function (g) {
+    var a = esD ? g.ley : g.pasLey, b = esD ? g.adic : g.pasAdic;
+    if (porP && g.n) { a /= g.n; b /= g.n; }
+    return {
+      k: g.k, lab: g.k, a: a, b: b, v: a + b, n: g.n,
+      et: esD ? (Math.round((a + b) * 10) / 10) + ' d' : E.money(a + b),
+      tip: g.n + (g.n === 1 ? ' persona · ' : ' personas · ') + (g.ley + g.adic) + ' días (' + g.ley + ' de ley y ' + g.adic + ' adicionales) · ' + E.money(g.pasLey + g.pasAdic) + ' · ' + g.alto + ' con carga alta'
+    };
+  }).sort(function (x, y) { return y.v - x.v; });
+
+  var niv = { alto: 0, medio: 0, bajo: 0, sin: 0 };
+  vis.forEach(function (e) { var s = C.emp[e.cod]; if (s) niv[nivelCarga(s.tot.pend).k]++; });
+  var segs = [
+    { k: 'alto', lab: 'Alto · ' + A + ' d o más', v: niv.alto, c: 'var(--risk)' },
+    { k: 'medio', lab: 'Medio · ' + M + ' a ' + (A - 1) + ' d', v: niv.medio, c: 'var(--warn)' },
+    { k: 'bajo', lab: 'Bajo · 1 a ' + (M - 1) + ' d', v: niv.bajo, c: 'var(--ley)' },
+    { k: 'sin', lab: 'Sin saldo', v: niv.sin, c: 'var(--ok)' }
+  ];
+
+  var pts = vis.filter(function (e) { return e.ing; }).map(function (e) {
+    var s = C.emp[e.cod], nv = nivelCarga(s.tot.pend);
+    return { x: s.tot.anios, y: s.tot.pend, r: s.tot.pasivo, cod: e.cod, c: nv.c, lab: e.nom + ' · ' + s.tot.anios + ' años · ' + s.tot.pend + ' días · ' + E.money(s.tot.pasivo) };
+  });
+
+  var bins = [
+    { lab: '0', lab2: 'al día', min: 0, max: 0, c: 'var(--ok)' },
+    { lab: '1–' + (M - 1), min: 1, max: M - 1, c: 'var(--ley)' },
+    { lab: M + '–' + (A - 1), min: M, max: A - 1, c: 'var(--warn)' },
+    { lab: A + '–' + (A + 14), lab2: 'alta', min: A, max: A + 14, c: 'var(--risk)' },
+    { lab: (A + 15) + ' y más', lab2: 'crítica', min: A + 15, max: 1e9, c: '#6E1E15' }
+  ].map(function (b) {
+    var n = vis.filter(function (e) { var s = C.emp[e.cod]; return s && s.tot.pend >= b.min && s.tot.pend <= b.max; }).length;
+    return { lab: b.lab, lab2: b.lab2, a: n, c: b.c, tip: n + ' colaboradores con ' + b.lab + ' días pendientes' };
+  });
+
+  var y = +UI.planAnio || hoy.getUTCFullYear();
+  var serie = E.MESES.map(function (mm, i) {
+    var f = 0, p = 0;
+    vis.forEach(function (e) {
+      DB.movimientos.forEach(function (mv) {
+        if (mv.cod !== e.cod || mv.estado === 'Pagada') return;
+        var d = diasEnMes(mv, e, y, i); if (!d) return;
+        if (mv.estado === 'Propuesta') p += d; else f += d;
+      });
+    });
+    return { lab: mm, a: f, b: p, tip: E.MESESL[i] + ': ' + f + ' días firmes y ' + p + ' propuestos' };
+  });
+
+  var rv = { vig: 0, pv: 0, ven: 0 };
+  vis.forEach(function (e) { var s = C.emp[e.cod]; if (!s) return; rv.pv += s.tot.porVencer; rv.ven += s.tot.vencidos; rv.vig += s.tot.pend - s.tot.porVencer - s.tot.vencidos; });
+
+  var top = vis.map(function (e) { return { e: e, s: C.emp[e.cod] }; })
+    .filter(function (x) { return x.s && x.s.tot.pend > 0; })
+    .sort(function (a, b) { return esD ? b.s.tot.pend - a.s.tot.pend : b.s.tot.pasivo - a.s.tot.pasivo; });
+  var maxp = top.length ? (esD ? top[0].s.tot.pend : top[0].s.tot.pasivo) : 1;
+
+  var chips = '';
+  if (UI.area) chips += '<span class="pill p-ley" style="font-size:11px">Área: ' + esc(G.corto(UI.area, 34)) + ' <b data-act="filtArea" data-k="" style="cursor:pointer">×</b></span> ';
+  if (UI.carga) chips += '<span class="pill p-warn" style="font-size:11px">Carga: ' + esc(UI.carga) + ' <b data-act="filtCarga" data-k="" style="cursor:pointer">×</b></span> ';
+  if (UI.q) chips += '<span class="pill p-mute" style="font-size:11px">Texto: ' + esc(UI.q) + '</span> ';
+
+  function tarjeta(id, tit, desc, cuerpo, ancho) {
+    if (!pv[id]) return '';
+    return '<div class="card"' + (ancho ? ' style="grid-column:span 2"' : '') + '><div class="hd"><h2>' + tit + '</h2>' +
+      (desc ? '<div class="desc">' + desc + '</div>' : '') + '</div><div class="bd">' + cuerpo + '</div></div>';
+  }
+
+  return '<div class="grid g4" style="margin-bottom:16px">' +
+    kpi('Colaboradores en control', act.length, (t.sinFecha ? t.sinFecha + ' sin fecha de ingreso' : 'todos con fecha de ingreso'), 'ok') +
+    kpi('Días pendientes de ley', t.pendLey, 'Art. 69 · goce obligatorio', 'ley') +
+    kpi('Días adicionales pendientes', t.pendAdic, 'antigüedad · gozables o compensables', 'adic') +
+    kpi('Pasivo vacacional estimado', E.money(t.pasivo), t.pend + ' días × sueldo ÷ ' + P.divisor, 'cash') +
+    '</div>' +
+
+    '<div class="grid g3">' +
+    '<div class="card" style="grid-column:span 2"><div class="hd"><h2>Alertas de control</h2><div class="desc">Cálculo al ' + E.dmyc(E.fd(hoy)) + ' · corte del consolidado: ' + E.dmy(P.fechaCorte) + '</div></div><div class="bd">' +
+    alertas.map(function (a) { return '<div class="alert ' + a[0] + '">' + a[1] + '</div>'; }).join('') +
+    '</div></div>' +
+    '<div class="card"><div class="hd"><h2>Plan cargado</h2></div><div class="bd">' +
+    '<div class="grid" style="gap:9px">' +
+    '<div><div class="eyebrow">Días programados como propuesta</div><div class="num" style="font-size:22px">' + propDias + '</div></div>' +
+    '<div><div class="eyebrow">Costo del plan propuesto</div><div class="num" style="font-size:22px">' + E.money(propCosto) + '</div></div>' +
+    '<div><div class="eyebrow">Saldo proyectado tras el plan</div><div class="num" style="font-size:22px">' + t.proyPend + ' <span style="font-size:12px;color:var(--mute)">de ' + t.pend + '</span></div></div>' +
+    '</div><hr><div class="tools"><button class="btn p" data-act="genplan">Generar propuesta</button><button class="btn g" data-act="irplan">Ver plan anual</button></div>' +
+    '</div></div></div>' +
+
+    /* ---------------- tablero analítico ---------------- */
+    '<div class="card"><div class="hd"><h2>Tablero analítico</h2>' +
+    '<div class="desc">Los visuales responden a los cortes de abajo y son navegables: al hacer clic en un área o en un nivel de carga se filtra todo el tablero.</div></div>' +
+    '<div class="bd">' +
+    '<div class="tools" style="margin-bottom:9px">' +
+    '<span class="eyebrow">Métrica</span><span class="seg"><button data-act="mPanel" data-k="dias" aria-pressed="' + esD + '">Días</button><button data-act="mPanel" data-k="valor" aria-pressed="' + (!esD) + '">Dólares</button></span>' +
+    '<span class="eyebrow">Base</span><span class="seg"><button data-act="bPanel" data-k="total" aria-pressed="' + (!porP) + '">Total</button><button data-act="bPanel" data-k="persona" aria-pressed="' + porP + '">Por persona</button></span>' +
+    '<span class="eyebrow">Agrupar</span>' + selc('ui:panelGrupo', UI.panelGrupo, [['area', 'Por área'], ['cargo', 'Por cargo']], 'style="width:auto"') +
+    '<span class="eyebrow">Carga alta desde</span>' + inp('par:umbralAlto', P.umbralAlto, 'number', 'min="1" style="width:64px"') +
+    '<span class="eyebrow">Media desde</span>' + inp('par:umbralMedio', P.umbralMedio, 'number', 'min="1" style="width:64px"') +
+    '</div>' +
+    barraFiltro() +
+    (chips ? '<div style="margin-top:9px">' + chips + '</div>' : '') +
+    '<details class="acc" style="margin-top:10px"><summary>Visuales del tablero (' + Object.keys(pv).filter(function (k) { return pv[k]; }).length + ' activos)</summary><div class="tools" style="padding-top:8px">' +
+    [['grupos', 'Carga por área o cargo'], ['niveles', 'Niveles de carga'], ['disp', 'Antigüedad y saldo'], ['hist', 'Distribución por rangos'], ['meses', 'Programación mensual'], ['riesgo', 'Riesgo Art. 75'], ['top', 'Ranking de colaboradores']]
+      .map(function (x) { return chk('pnl:' + x[0], !!pv[x[0]], x[1]); }).join('') +
+    '</div></details>' +
+    '<div style="font-size:11.5px;color:var(--mute);margin-top:8px">Mostrando <b>' + vis.length + '</b> de ' + act.length + ' colaboradores activos' + (vis.length !== act.length ? ' · los KPI de arriba siempre son institucionales' : '') + '.</div>' +
+    '</div></div>' +
+
+    '<div class="grid g2">' +
+    tarjeta('grupos', (UI.panelGrupo === 'cargo' ? 'Carga por cargo' : 'Carga por área'),
+      (esD ? 'Días pendientes' : 'Valor del saldo') + (porP ? ' por persona' : ' acumulados') + ' · <span style="color:var(--ley)">■</span> ley <span style="color:var(--adic)">■</span> adicionales',
+      G.grupos(gr, {
+        act: 'filtArea', chars: UI.panelGrupo === 'cargo' ? 28 : 24,
+        fmt: function (x) { return esD ? x : '$' + x; },
+        sub: function (d) { return d.n + (d.n === 1 ? ' persona' : ' personas'); }
+      }) + (UI.panelGrupo === 'cargo' ? '' : '<p class="note" style="margin-top:8px">Cambia a <b>Por persona</b> para comparar áreas de distinto tamaño: es la lectura que revela dónde la carga es realmente más pesada.</p>'), true) +
+
+    tarjeta('niveles', 'Niveles de carga', 'Clic para filtrar',
+      '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">' +
+      '<div style="width:180px;flex:none">' + G.anillo(segs, String(vis.length), 'colaboradores') + '</div>' +
+      '<div style="flex:1;min-width:170px">' + segs.map(function (g) {
+        return '<div style="display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer;font-size:12px" data-act="filtCarga" data-k="' + g.k + '">' +
+          '<i style="width:10px;height:10px;border-radius:2px;background:' + g.c + ';flex:none"></i>' +
+          '<span style="flex:1">' + esc(g.lab) + '</span><b class="num">' + g.v + '</b></div>';
+      }).join('') +
+      '<div style="display:flex;align-items:center;gap:8px;padding:6px 0 0;margin-top:4px;border-top:1px solid var(--line2);font-size:12px;cursor:pointer" data-act="filtCarga" data-k="riesgo">' +
+      '<i style="width:10px;height:10px;border-radius:2px;background:repeating-linear-gradient(45deg,var(--risk),var(--risk) 2px,#fff 2px,#fff 4px);flex:none"></i>' +
+      '<span style="flex:1">Con riesgo Art. 75</span><b class="num">' + vis.filter(function (e) { var s = C.emp[e.cod]; return s && (s.tot.vencidos || s.tot.porVencer); }).length + '</b></div>' +
+      '</div></div>') +
+
+    tarjeta('hist', 'Distribución por rangos', 'Cuántas personas hay en cada tramo de días pendientes',
+      G.columnas(bins, { h: 190, act: '' })) +
+
+    tarjeta('disp', 'Antigüedad frente a saldo pendiente', 'Cada punto es una persona; el tamaño representa el valor del saldo. Clic para abrir su ficha.',
+      G.dispersion(pts, { linea: A }), true) +
+
+    tarjeta('meses', 'Programación ' + y, 'Días de ausencia por mes · sólido: aprobado o gozado · translúcido: propuesta',
+      G.columnas(serie, { h: 200, c2: 'var(--ley)' })) +
+
+    tarjeta('riesgo', 'Riesgo de acumulación (Art. 75)', 'Días pendientes según su plazo de goce',
+      G.barra([{ lab: 'Vigentes', v: rv.vig, c: 'var(--ok)' }, { lab: 'Por vencer', v: rv.pv, c: 'var(--warn)' }, { lab: 'Vencidos', v: rv.ven, c: 'var(--risk)' }], 34) +
+      '<div class="legend" style="margin-top:9px"><span><i class="dot" style="background:var(--ok)"></i>Vigentes ' + rv.vig + '</span>' +
+      '<span><i class="dot" style="background:var(--warn)"></i>Por vencer ' + rv.pv + '</span>' +
+      '<span><i class="dot" style="background:var(--risk)"></i>Vencidos ' + rv.ven + '</span></div>' +
+      '<p class="note" style="margin-top:9px">Un período vence ' + P.acumMax + ' años después de hacerse exigible. El derecho no se extingue, pero la Fundación queda expuesta a pagarlo.</p>') +
+
+    tarjeta('top', 'Ranking de colaboradores', top.length + ' con saldo · clic para abrir la ficha',
+      '<div class="bars">' + (top.length ? top.slice(0, 16).map(function (x) {
+        var s = x.s.tot, val = esD ? s.pend : s.pasivo;
+        return '<div class="b" style="cursor:pointer" data-act="verEmp" data-cod="' + x.e.cod + '"><div class="nm" title="' + esc(x.e.nom + ' · ' + esc(x.e.area || '')) + '">' + esc(nombreCorto(x.e.nom)) + '</div>' +
+          '<div class="track" title="' + s.pendLey + ' de ley + ' + s.pendAdic + ' adicionales">' +
+          '<i class="ley" style="width:' + ((esD ? s.pendLey : s.pendLey * s.valorDia) / maxp * 100).toFixed(1) + '%"></i>' +
+          '<i class="adic" style="width:' + ((esD ? s.pendAdic : s.pendAdic * s.valorDia) / maxp * 100).toFixed(1) + '%"></i></div>' +
+          '<div class="num" style="text-align:right">' + (esD ? s.pend + ' d' : E.money(s.pasivo)) + '</div></div>';
+      }).join('') + (top.length > 16 ? '<div style="font-size:11.5px;color:var(--mute);margin-top:4px">y ' + (top.length - 16) + ' más</div>' : '')
+        : '<div class="empty"><b>Sin saldos pendientes</b>Con este corte no hay días por gozar.</div>') + '</div>', true) +
+    '</div>' +
+
+    '<div class="card"><div class="hd"><h2>Detalle por ' + (UI.panelGrupo === 'cargo' ? 'cargo' : 'área') + '</h2>' +
+    '<div class="desc">La misma información en tabla, para copiar o exportar</div>' +
+    '<div class="tools"><button class="btn g sm" data-act="csvArea">Exportar CSV</button></div></div>' +
+    '<div class="bd flush"><div class="tw"><table class="zebra"><thead><tr>' +
+    '<th>' + (UI.panelGrupo === 'cargo' ? 'Cargo' : 'Área') + '</th><th class="n">Personas</th><th class="n">Ley</th><th class="n">Adic.</th><th class="n">Pendiente</th>' +
+    '<th class="n">Días por persona</th><th class="n">Carga alta</th><th class="n">En riesgo</th><th class="n">Pasivo</th></tr></thead><tbody>' +
+    agrupar(vis, UI.panelGrupo).sort(function (a, b) { return (b.ley + b.adic) - (a.ley + a.adic); }).map(function (g) {
+      return '<tr style="cursor:pointer" data-act="filtArea" data-k="' + esc(g.k) + '"><td>' + esc(g.k) + '</td><td class="n">' + g.n + '</td>' +
+        '<td class="n">' + g.ley + '</td><td class="n">' + g.adic + '</td><td class="n"><b>' + (g.ley + g.adic) + '</b></td>' +
+        '<td class="n">' + (Math.round((g.ley + g.adic) / g.n * 10) / 10) + '</td>' +
+        '<td class="n">' + (g.alto || '') + '</td><td class="n">' + (g.riesgo || '') + '</td>' +
+        '<td class="n">' + E.money(g.pasLey + g.pasAdic) + '</td></tr>';
+    }).join('') +
+    '</tbody></table></div></div></div>';
+}
+
+/* =====================================================================
+   2 · COLABORADORES
+   ===================================================================== */
+function nivelCarga(pend) {
+  var P = DB.params;
+  if (!pend) return { k: 'sin', lab: 'Sin saldo', cls: 'p-ok', c: 'var(--ok)' };
+  if (pend >= +P.umbralAlto) return { k: 'alto', lab: 'Alto', cls: 'p-risk', c: 'var(--risk)' };
+  if (pend >= +P.umbralMedio) return { k: 'medio', lab: 'Medio', cls: 'p-warn', c: 'var(--warn)' };
+  return { k: 'bajo', lab: 'Bajo', cls: 'p-ley', c: 'var(--ley)' };
+}
+function filtrados() {
+  var q = UI.q.toLowerCase();
+  var l = DB.empleados.filter(function (e) {
+    if (UI.area && (e.area || '—') !== UI.area) return false;
+    if (UI.carga) {
+      var s = C.emp[e.cod]; if (!s) return false;
+      if (UI.carga === 'riesgo') { if (!s.tot.vencidos && !s.tot.porVencer) return false; }
+      else if (nivelCarga(s.tot.pend).k !== UI.carga) return false;
+    }
+    if (!q) return true;
+    return (e.nom + ' ' + e.cod + ' ' + (e.cargo || '') + ' ' + (e.ci || '')).toLowerCase().indexOf(q) >= 0;
+  });
+  var o = UI.orden;
+  if (o && o !== 'nom') l.sort(function (a, b) {
+    var sa = C.emp[a.cod], sb = C.emp[b.cod];
+    if (o === 'pend') return (sb ? sb.tot.pend : 0) - (sa ? sa.tot.pend : 0);
+    if (o === 'antig') return (sb ? sb.tot.anios : 0) - (sa ? sa.tot.anios : 0);
+    if (o === 'area') return String(a.area || '—').localeCompare(String(b.area || '—'), 'es') || String(a.nom).localeCompare(String(b.nom), 'es');
+    if (o === 'vence') {
+      var fa = primerVence(sa), fb = primerVence(sb);
+      return (fa ? fa.getTime() : 9e15) - (fb ? fb.getTime() : 9e15);
+    }
+    return 0;
+  });
+  return l;
+}
+function primerVence(s) {
+  if (!s) return null;
+  var r = s.rows.filter(function (x) { return x.p.cerrado && x.pend > 0; })[0];
+  return r ? r.p.vence : null;
+}
+function barraFiltro(extra) {
+  var areas = ['', '—'].concat(DB.params.areas.filter(function (a) { return a !== '—'; }));
+  return '<div class="tools">' +
+    '<input type="text" data-b="ui:q" data-fk="ui:q" value="' + esc(UI.q) + '" placeholder="Buscar por nombre, código o cargo" style="width:250px">' +
+    selc('ui:area', UI.area, areas.map(function (a) { return [a, a === '' ? 'Todas las áreas' : a]; }), 'style="width:auto;max-width:230px"') +
+    selc('ui:carga', UI.carga, [['', 'Toda carga'], ['alto', 'Carga alta (' + DB.params.umbralAlto + ' d o más)'],
+      ['medio', 'Carga media (' + DB.params.umbralMedio + ' a ' + (+DB.params.umbralAlto - 1) + ' d)'],
+      ['bajo', 'Carga baja (1 a ' + (+DB.params.umbralMedio - 1) + ' d)'], ['sin', 'Sin saldo'], ['riesgo', 'Con riesgo Art. 75']], 'style="width:auto"') +
+    selc('ui:orden', UI.orden, [['nom', 'Orden alfabético'], ['pend', 'Más días pendientes'], ['vence', 'Vencimiento más próximo'], ['antig', 'Mayor antigüedad'], ['area', 'Por área']], 'style="width:auto"') +
+    ((UI.q || UI.area || UI.carga) ? '<button class="btn g sm" data-act="limpiarFiltros">Limpiar filtros</button>' : '') +
+    (extra || '') + '</div>';
+}
+
+function selCount() { return Object.keys(UI.sel).filter(function (c) { return !!emp(c); }).length; }
+
+function vEquipo() {
+  var lista = filtrados(), P = DB.params, nSel = selCount();
+  var todos = lista.length > 0 && lista.every(function (e) { return UI.sel[e.cod]; });
+  var rows = lista.map(function (e) {
+    var s = C.emp[e.cod], t = s ? s.tot : null;
+    var enc = t && t.enCurso ? t.enCurso : null;
+    var b = 'emp:' + e.cod + ':', mk = !!UI.sel[e.cod];
+    return '<tr' + (mk ? ' class="sel"' : '') + (e.activo === false ? ' style="opacity:.5"' : '') + '>' +
+      '<td class="c sticky-l" style="width:34px;min-width:34px"><input type="checkbox" data-act="selUno" data-cod="' + e.cod + '"' + (mk ? ' checked' : '') + ' style="width:auto" aria-label="Seleccionar ' + esc(e.nom) + '"></td>' +
+      '<td class="cell sticky-2" style="min-width:238px">' + inp(b + 'nom', e.nom, 'text', 'style="min-width:222px"') + '</td>' +
+      cellIn(b + 'cod', e.cod, 'text', 86) +
+      cellIn(b + 'ci', e.ci, 'text', 110) +
+      cellIn(b + 'cargo', e.cargo, 'text', 190) +
+      cellSel(b + 'area', e.area || '—', DB.params.areas, 162) +
+      cellIn(b + 'ing', e.ing, 'date', 144) +
+      cellIn(b + 'sue', e.sue, 'number', 116, 'step="0.01" min="0" max="99999.99" class="w5"') +
+      '<td class="n">' + (e.sue ? E.money(E.valorDia(e, P)) : '—') + '</td>' +
+      '<td class="n">' + (e.ing && t ? t.anios : '—') + '</td>' +
+      '<td class="c">' + (enc ? '<span title="' + E.dmy(E.fd(enc.p.desde)) + ' a ' + E.dmy(E.fd(enc.p.hasta)) + '">N.º ' + enc.p.n + '</span>' : '—') + '</td>' +
+      '<td class="n">' + (enc ? enc.p.ley + '+' + enc.p.adic : '—') + '</td>' +
+      '<td class="c" style="white-space:nowrap">' + (enc ? E.dmy(E.fd(enc.p.hasta)) : '—') + '</td>' +
+      '<td class="n">' + (t ? t.pend : 0) + '</td>' +
+      '<td class="c">' + (t ? pill(nivelCarga(t.pend).lab, nivelCarga(t.pend).cls) : '') + '</td>' +
+      '<td class="c">' + (t ? pillRiesgo(t.alerta75 === 'Sin saldo' ? '—' : t.alerta75) : '') + '</td>' +
+      '<td class="c">' + chk(b + 'activo', e.activo !== false, '') + '</td>' +
+      (UI.reglas ?
+        cellSel(b + 'conteo', e.conteo || '', [['', 'Global'], ['calendario', 'Calendario'], ['habiles', 'Hábiles']], 116) +
+        cellIn(b + 'base', e.base, 'number', 82, 'min="0" placeholder="' + P.diasBase + '"') +
+        cellIn(b + 'tope', e.tope, 'number', 82, 'min="0" placeholder="' + P.topeAdic + '"') +
+        '<td class="c">' + chk(b + 'sinAdic', !!e.sinAdic, '') + '</td>' : '') +
+      cellIn(b + 'obs', e.obs, 'text', 170) +
+      '<td class="c" style="white-space:nowrap"><button class="btn g sm" data-act="verEmp" data-cod="' + e.cod + '">Ficha</button> <button class="btn g sm" data-act="editEmp" data-cod="' + e.cod + '">Editar</button></td>' +
+      '</tr>';
+  }).join('');
+
+  var barra = '';
+  if (nSel) {
+    var sel = DB.empleados.filter(function (e) { return UI.sel[e.cod]; });
+    var dias = sel.reduce(function (a, e) { return a + (C.emp[e.cod] ? C.emp[e.cod].tot.pend : 0); }, 0);
+    barra = '<div class="selbar"><b>' + nSel + '</b> seleccionados' + (dias ? ' · arrastran <b>' + dias + '</b> días pendientes' : '') +
+      '<span style="flex:1"></span>' +
+      '<button class="btn g sm" data-act="offSel">Marcar como inactivos</button>' +
+      '<button class="btn g sm" data-act="onSel">Reactivar</button>' +
+      '<button class="btn d sm" data-act="delSel">Eliminar seleccionados</button>' +
+      '<button class="btn g sm" data-act="selNada">Quitar selección</button></div>';
+  }
+
+  return '<div class="card"><div class="hd"><h2>Colaboradores</h2>' +
+    '<div class="desc">' + lista.length + ' de ' + DB.empleados.length + ' · la tabla es editable para correcciones rápidas; usa <b>Editar</b> para el formulario completo.</div>' +
+    '<div class="tools"><button class="btn" data-act="addEmp">Agregar colaborador</button><button class="btn g" data-act="impEmp">Importar lista</button><button class="btn g" data-act="csvEmp">Exportar CSV</button></div></div>' +
+    '<div class="bd">' + barra + barraFiltro(chk('ui:reglas', UI.reglas, 'Mostrar reglas propias por persona')) + '</div>' +
+    '<div class="bd flush"><div class="tw" style="max-height:70vh"><table>' +
+    '<thead><tr class="grp"><th class="sticky-l" style="width:34px"></th><th colspan="5" class="sticky-2">Identificación</th><th colspan="2">Vinculación</th><th colspan="5">Cálculo automático</th><th colspan="3">Saldo</th>' +
+    '<th>Estado</th>' + (UI.reglas ? '<th colspan="4">Reglas propias</th>' : '') + '<th colspan="2">Notas</th></tr>' +
+    '<tr><th class="c sticky-l"><input type="checkbox" data-act="selTodos"' + (todos ? ' checked' : '') + ' style="width:auto" aria-label="Seleccionar todo lo visible"></th>' +
+    '<th class="sticky-2">Apellidos y nombres</th><th>Código</th><th>Cédula</th><th>Cargo</th><th>Área</th>' +
+    '<th>Fecha de ingreso</th><th class="n">Sueldo</th><th class="n">Valor día</th><th class="n">Años</th><th class="c">Período</th><th class="n">Días</th><th class="c">Devenga</th>' +
+    '<th class="n">Pend.</th><th class="c">Carga</th><th class="c">Art. 75</th><th class="c">Activo</th>' +
+    (UI.reglas ? '<th>Conteo</th><th class="n">Base</th><th class="n">Tope</th><th class="c">Sin adic.</th>' : '') +
+    '<th>Observaciones</th><th></th></tr></thead>' +
+    '<tbody>' + (rows || '<tr><td colspan="' + (UI.reglas ? 23 : 19) + '"><div class="empty"><b>Sin resultados</b>Ajusta la búsqueda o el filtro de área.</div></td></tr>') + '</tbody></table></div></div></div>' +
+    '<p class="note">La casilla de la primera columna selecciona filas para eliminarlas o desactivarlas en bloque. <b>Marcar como inactivo</b> es lo aconsejable cuando alguien sale de la Fundación: conserva su histórico de períodos y su liquidación pendiente, y lo saca de los totales y del cronograma. Eliminar borra también su consolidado y sus movimientos.</p>';
+}
+
+/* =====================================================================
+   3 · DERECHOS POR PERÍODO
+   ===================================================================== */
+function vDerechos() {
+  var P = DB.params;
+  var lista = UI.selEmp ? DB.empleados.filter(function (e) { return e.cod === UI.selEmp; }) : filtrados();
+  lista = lista.filter(function (e) { return e.ing && e.activo !== false; });
+  var out = '', T = { ley: 0, adic: 0, tot: 0, cons: 0, gLey: 0, gAdic: 0, pAdic: 0, pLey: 0, pAdic2: 0, pend: 0, val: 0 };
+
+  lista.forEach(function (e) {
+    var s = C.emp[e.cod]; if (!s) return;
+    var rows = s.rows.filter(function (r) {
+      if (UI.filtro === 'saldo') return r.p.cerrado && r.pend > 0;
+      if (UI.filtro === 'dev') return r.p.cerrado;
+      return UI.futuros ? true : r.p.cerrado || r.p.estado === 'En curso';
+    });
+    if (!rows.length && UI.filtro === 'saldo') return;
+    out += '<tr style="background:#F4F7FA"><td colspan="6" class="sticky-l" style="background:#F4F7FA">' +
+      '<b>' + esc(e.nom) + '</b> <span class="cod">' + e.cod + '</span> · <span style="color:var(--mute)">' + esc(e.area || '—') + ' · ingreso ' + E.dmy(e.ing) + ' · ' + s.tot.anios + ' años</span></td>' +
+      '<td colspan="8" style="background:#F4F7FA">' + ribbon(s) + '</td>' +
+      '<td colspan="7" class="n" style="background:#F4F7FA">Pendiente <b>' + s.tot.pend + '</b> días · ' + E.money(s.tot.pasivo) + ' ' + pillRiesgo(s.tot.alerta75 === 'Sin saldo' ? '—' : s.tot.alerta75) + '</td></tr>';
+
+    rows.forEach(function (r) {
+      var p = r.p, b = 'cons:' + e.cod + ':' + p.n;
+      T.ley += p.cerrado ? p.ley : 0; T.adic += p.cerrado ? p.adic : 0; T.tot += p.cerrado ? p.total : 0;
+      T.cons += r.consol; T.gLey += r.gLey; T.gAdic += r.gAdic; T.pAdic += r.pAdic;
+      T.pLey += p.cerrado ? r.leyPend : 0; T.pAdic2 += p.cerrado ? r.adicPend : 0; T.pend += r.pend;
+      T.val += r.pend * s.tot.valorDia;
+      out += '<tr>' +
+        '<td class="sticky-l cod">' + e.cod + '</td>' +
+        '<td class="n">' + p.n + '</td>' +
+        '<td style="white-space:nowrap">' + E.dmy(E.fd(p.desde)) + '</td>' +
+        '<td style="white-space:nowrap">' + E.dmy(E.fd(p.hasta)) + '</td>' +
+        '<td style="white-space:nowrap;color:var(--mute)">' + E.dmy(E.fd(p.exigible)) + '</td>' +
+        '<td class="c">' + (p.cerrado ? pill('Devengado', 'p-ok') : p.estado === 'En curso' ? pill('En curso', 'p-warn') : pill('Futuro', 'p-mute')) + '</td>' +
+        '<td class="n" style="color:var(--ley);font-weight:600">' + p.ley + '</td>' +
+        '<td class="n" style="color:var(--adic);font-weight:600">' + p.adic + '</td>' +
+        '<td class="n">' + p.total + '</td>' +
+        cellIn(b, r.consol || '', 'number', 92, 'min="0" max="' + p.total + '" step="0.5"') +
+        '<td class="n">' + r.gLey + '</td>' +
+        '<td class="n' + (r.leyPend && p.cerrado ? '" style="color:var(--risk);font-weight:700' : '') + '">' + (p.cerrado ? r.leyPend : '—') + '</td>' +
+        '<td class="c">' + pillLey(r.estadoLey, r) + '</td>' +
+        '<td class="n">' + r.gAdic + '</td>' +
+        '<td class="n">' + (r.pAdic || '') + '</td>' +
+        '<td class="n">' + (p.cerrado ? r.adicPend : '—') + '</td>' +
+        '<td class="n"><b>' + (p.cerrado ? r.pend : '—') + '</b></td>' +
+        '<td style="white-space:nowrap">' + E.dmy(E.fd(p.vence)) + '</td>' +
+        '<td class="c">' + pillRiesgo(r.riesgo) + '</td>' +
+        '<td class="n">' + (r.pend ? E.money(r.pend * s.tot.valorDia) : '—') + '</td>' +
+        '<td class="c" style="white-space:nowrap">' + (p.cerrado && r.pend ?
+          '<button class="btn g sm" data-act="nuevoMov" data-cod="' + e.cod + '" data-per="' + p.n + '" data-seg="ley">Ley</button> ' +
+          (r.adicPend ? '<button class="btn g sm" data-act="nuevoMov" data-cod="' + e.cod + '" data-per="' + p.n + '" data-seg="adic">Adic.</button>' : '') : '') + '</td>' +
+        (r.avisos.length ? '' : '') +
+        '</tr>';
+      if (r.avisos.length) out += '<tr><td class="sticky-l"></td><td colspan="20" style="color:var(--risk);font-size:11.5px">⚠ ' + r.avisos.map(esc).join(' · ') + '</td></tr>';
+    });
+  });
+
+  return '<div class="card"><div class="hd"><h2>Matriz de derechos por período de servicio</h2>' +
+    '<div class="desc">Un renglón por año de servicio cumplido. La columna azul <b>Consolidado</b> es editable: es el punto de partida traído del ERP al ' + E.dmy(P.fechaCorte) + '. Todo lo posterior se registra como movimiento y se imputa por antigüedad (FIFO), primero a los 15 días de ley y luego a los adicionales.</div></div>' +
+    '<div class="bd">' + barraFiltro(
+      selc('ui:selEmp', UI.selEmp, [['', 'Todos los colaboradores']].concat(DB.empleados.filter(function (e) { return e.ing; }).map(function (e) { return [e.cod, e.nom]; })), 'style="width:auto;max-width:260px"') +
+      selc('ui:filtro', UI.filtro, [['saldo', 'Solo períodos con saldo'], ['dev', 'Solo devengados'], ['todos', 'Todos los períodos']], 'style="width:auto"') +
+      chk('ui:futuros', UI.futuros, 'Incluir futuros') +
+      '<button class="btn g" data-act="csvDer">Exportar CSV</button>'
+    ) + '</div>' +
+    '<div class="bd flush"><div class="tw" style="max-height:74vh"><table>' +
+    '<thead><tr class="grp"><th colspan="6" class="sticky-l">Período de servicio</th><th colspan="3">Derechos del período</th><th colspan="1">Base ERP</th><th colspan="3">Segmento 1 · 15 días de ley</th><th colspan="3">Segmento 2 · adicionales</th><th colspan="4">Saldo y Art. 75</th><th></th></tr>' +
+    '<tr><th class="sticky-l">Código</th><th class="n">N.º</th><th>Desde</th><th>Hasta</th><th>Exigible</th><th class="c">Estado</th>' +
+    '<th class="n">Ley</th><th class="n">Adic.</th><th class="n">Total</th><th class="n">Consolidado</th>' +
+    '<th class="n">Gozados</th><th class="n">Pend.</th><th class="c">Estado 15 días</th>' +
+    '<th class="n">Gozados</th><th class="n">Pagados</th><th class="n">Pend.</th>' +
+    '<th class="n">Pend. total</th><th>Vence</th><th class="c">Riesgo</th><th class="n">Valor</th><th class="c">Registrar</th></tr></thead>' +
+    '<tbody>' + (out || '<tr><td colspan="21"><div class="empty"><b>Nada que mostrar</b>Con este filtro no hay períodos. Prueba «Todos los períodos».</div></td></tr>') + '</tbody>' +
+    '<tfoot><tr><td class="sticky-l">Totales</td><td colspan="5"></td><td class="n">' + T.ley + '</td><td class="n">' + T.adic + '</td><td class="n">' + T.tot + '</td><td class="n">' + T.cons + '</td>' +
+    '<td class="n">' + T.gLey + '</td><td class="n">' + T.pLey + '</td><td></td><td class="n">' + T.gAdic + '</td><td class="n">' + T.pAdic + '</td><td class="n">' + T.pAdic2 + '</td>' +
+    '<td class="n">' + T.pend + '</td><td colspan="2"></td><td class="n">' + E.money(T.val) + '</td><td></td></tr></tfoot>' +
+    '</table></div></div></div>' +
+    '<p class="note"><b>Cómo leer la cinta de colores:</b> cada bloque es un año de servicio, con ancho proporcional a los días que otorga. El relleno azul son los días de ley ya gozados y el dorado los adicionales; el gris es saldo. El borde rojo marca los períodos que superan la acumulación del Art. 75 y el borde punteado, el año en curso.</p>';
+}
+
+/* =====================================================================
+   4 · REGISTRO DE GOCE (movimientos)
+   ===================================================================== */
+function chipsImp(imp) {
+  if (!imp || !imp.length) return '<span style="color:var(--mute)">—</span>';
+  return imp.map(function (i) {
+    return '<span class="pill ' + (i.seg === 'ley' ? 'p-ley' : 'p-adic') + '">P' + i.n + ' · ' + i.dias + (i.seg === 'ley' ? ' ley' : ' adic') + '</span>';
+  }).join(' ');
+}
+function validaMov(m, e) {
+  var P = DB.params, av = [], dm = E.diasMov(m, e, P), s = C.emp[m.cod], d = s ? s.det[m.id] : null;
+  if (!m.desde || !m.hasta) av.push(['p-risk', 'Faltan fechas']);
+  else if (E.pd(m.hasta) < E.pd(m.desde)) av.push(['p-risk', 'Rango invertido']);
+  if (d && d.exceso > 0) av.push(['p-risk', 'Excede el saldo en ' + d.exceso + ' d']);
+  if (m.estado === 'Pagada' && (m.seg === 'ley')) av.push(['p-risk', 'Los 15 de ley no se pagan (Art. 72)']);
+  if (m.seg === 'ley' && dm.dias < P.diasBase && m.estado !== 'Propuesta') av.push(['p-warn', 'Fracciona el goce ininterrumpido (Art. 69)']);
+  if (m.seg === 'adic' && dm.dias % P.tramoLargo !== 0 && dm.dias % P.tramoCorto !== 0) av.push(['p-warn', 'Fuera de los tramos de ' + P.tramoCorto + ' o ' + P.tramoLargo]);
+  DB.movimientos.forEach(function (o) {
+    if (o.id === m.id || o.cod !== m.cod || o.estado === 'Pagada' || m.estado === 'Pagada') return;
+    if (!o.desde || !m.desde) return;
+    if (E.pd(m.desde) <= E.pd(o.hasta) && E.pd(o.desde) <= E.pd(m.hasta)) av.push(['p-risk', 'Se cruza con otro registro']);
+  });
+  var conc = 0;
+  DB.movimientos.forEach(function (o) {
+    if (o.id === m.id || o.estado === 'Pagada' || !o.desde) return;
+    var oe = emp(o.cod); if (!oe || (oe.area || '—') !== (e.area || '—')) return;
+    if (E.pd(m.desde) <= E.pd(o.hasta) && E.pd(o.desde) <= E.pd(m.hasta)) conc++;
+  });
+  if (conc >= P.maxSimultaneos) av.push(['p-warn', conc + 1 + ' ausencias simultáneas en ' + (e.area || 'el área')]);
+  if (!av.length) av.push(['p-ok', 'Conforme']);
+  return av;
+}
+
+function vMovs() {
+  var P = DB.params;
+  var lista = DB.movimientos.filter(function (m) {
+    if (UI.movFiltro && m.cod !== UI.movFiltro) return false;
+    if (UI.movEstado && m.estado !== UI.movEstado) return false;
+    return true;
+  }).sort(function (a, b) { return String(b.desde).localeCompare(String(a.desde)); });
+
+  var rows = lista.map(function (m) {
+    var e = emp(m.cod); if (!e) return '';
+    var s = C.emp[m.cod], d = s ? s.det[m.id] : null, dm = E.diasMov(m, e, P);
+    var b = 'mov:' + m.id + ':';
+    return '<tr>' +
+      cellSel(b + 'cod', m.cod, DB.empleados.map(function (x) { return [x.cod, x.nom]; }), 200) +
+      cellSel(b + 'seg', m.seg, [['auto', 'Automático'], ['ley', 'Solo ley'], ['adic', 'Solo adicionales']], 124) +
+      cellSel(b + 'estado', m.estado, ['Propuesta', 'Aprobada', 'Gozada', 'Pagada'], 124) +
+      cellIn(b + 'desde', m.desde, 'date', 144) +
+      cellIn(b + 'hasta', m.hasta, 'date', 144) +
+      cellIn(b + 'dias', m.dias, 'number', 84, 'min="0" step="0.5" placeholder="' + dm.auto + '"') +
+      '<td class="n" style="color:var(--mute)">' + dm.cal + ' / ' + dm.hab + '</td>' +
+      cellIn(b + 'per', m.per, 'number', 84, 'min="1" placeholder="auto"') +
+      '<td>' + chipsImp(d ? d.imp : null) + '</td>' +
+      '<td class="n">' + E.money(dm.dias * E.valorDia(e, P)) + '</td>' +
+      '<td>' + validaMov(m, e).map(function (a) { return pill(a[1], a[0]); }).join(' ') + '</td>' +
+      cellIn(b + 'obs', m.obs, 'text', 180) +
+      '<td class="c" style="white-space:nowrap"><button class="btn g sm" data-act="dupMov" data-id="' + m.id + '">Duplicar</button> <button class="btn d sm" data-act="delMov" data-id="' + m.id + '">×</button></td>' +
+      '</tr>';
+  }).join('');
+
+  var nProp = DB.movimientos.filter(function (m) { return m.estado === 'Propuesta'; }).length;
+
+  return '<div class="card"><div class="hd"><h2>Registrar un goce de vacaciones</h2><div class="desc">El descuento se imputa al período más antiguo con saldo; si indicas un período, ese va primero.</div></div>' +
+    '<div class="bd"><div class="grid g4" style="align-items:end">' +
+    '<label class="f"><span>Colaborador</span>' + selc('nm:cod', UI.nmCod || '', [['', 'Selecciona…']].concat(DB.empleados.filter(function (e) { return e.ing; }).map(function (e) { return [e.cod, e.nom]; }))) + '</label>' +
+    '<label class="f"><span>Segmento</span>' + selc('nm:seg', UI.nmSeg || 'auto', [['auto', 'Automático (ley y luego adicionales)'], ['ley', 'Solo días de ley'], ['adic', 'Solo adicionales']]) + '</label>' +
+    '<label class="f"><span>Situación</span>' + selc('nm:estado', UI.nmEstado || 'Gozada', [['Gozada', 'Gozada'], ['Aprobada', 'Aprobada'], ['Propuesta', 'Propuesta (plan)'], ['Pagada', 'Compensada en dinero']]) + '</label>' +
+    '<label class="f"><span>Imputar al período</span>' + inp('nm:per', UI.nmPer || '', 'number', 'min="1" placeholder="automático"') + '</label>' +
+    '<label class="f"><span>Desde</span>' + inp('nm:desde', UI.nmDesde || '', 'date') + '</label>' +
+    '<label class="f"><span>Hasta</span>' + inp('nm:hasta', UI.nmHasta || '', 'date') + '</label>' +
+    '<label class="f"><span>Días (opcional)</span>' + inp('nm:dias', UI.nmDias || '', 'number', 'min="0" step="0.5" placeholder="se calcula del rango"') + '</label>' +
+    '<label class="f"><span>&nbsp;</span><button class="btn p" data-act="addMov" style="width:100%">Registrar movimiento</button></label>' +
+    '</div>' +
+    '<label class="f"><span>Observación</span>' + inp('nm:obs', UI.nmObs || '', 'text', 'placeholder="N.º de solicitud, autorización, reemplazo previsto…"') + '</label>' +
+    '</div></div>' +
+
+    '<div class="card"><div class="hd"><h2>Movimientos registrados</h2><div class="desc">' + lista.length + ' de ' + DB.movimientos.length + '</div>' +
+    '<div class="tools">' +
+    selc('ui:movFiltro', UI.movFiltro, [['', 'Todos los colaboradores']].concat(DB.empleados.map(function (e) { return [e.cod, nombreCorto(e.nom)]; })), 'style="width:auto;max-width:200px"') +
+    selc('ui:movEstado', UI.movEstado, [['', 'Toda situación'], 'Propuesta', 'Aprobada', 'Gozada', 'Pagada'], 'style="width:auto"') +
+    (nProp ? '<button class="btn g" data-act="aprobarProp">Aprobar las ' + nProp + ' propuestas</button><button class="btn d" data-act="limpiarProp">Borrar propuestas</button>' : '') +
+    '<button class="btn g" data-act="csvMov">Exportar CSV</button></div></div>' +
+    '<div class="bd flush"><div class="tw" style="max-height:64vh"><table class="zebra">' +
+    '<thead><tr><th>Colaborador</th><th>Segmento</th><th>Situación</th><th>Desde</th><th>Hasta</th><th class="n">Días</th><th class="n">Cal./háb.</th><th class="n">Período</th><th>Imputación</th><th class="n">Costo</th><th>Control</th><th>Observación</th><th></th></tr></thead>' +
+    '<tbody>' + (rows || '<tr><td colspan="13"><div class="empty"><b>Todavía no hay movimientos</b>Registra el primero arriba, o genera el plan anual y aprueba las propuestas.</div></td></tr>') + '</tbody></table></div></div></div>' +
+    '<p class="note"><b>Situaciones:</b> «Propuesta» solo planifica (no descuenta saldo, se ve punteada en el cronograma); «Aprobada» y «Gozada» descuentan; «Compensada en dinero» descuenta únicamente días adicionales por antigüedad, que es lo único que el Art. 69 permite pagar en lugar de gozar.</p>';
+}
+
+/* =====================================================================
+   5 · CRONOGRAMA (Gantt)
+   ===================================================================== */
+function vCrono() {
+  var P = DB.params, hoy = HOY();
+  if (!UI.cronoDesde) { var h = hoy; UI.cronoDesde = h.getUTCFullYear() + '-' + String(h.getUTCMonth() + 1).padStart(2, '0'); }
+  var rg = E.rangoMeses(UI.cronoDesde, +UI.cronoMeses);
+  var lista = filtrados().filter(function (e) { return e.activo !== false; });
+  if (UI.cronoGrupo) lista.sort(function (a, b) { return (a.area || '—').localeCompare(b.area || '—') || a.nom.localeCompare(b.nom); });
+
+  var cols = rg.meses.map(function (m) { return (m.dias / rg.total * 100).toFixed(3) + '%'; }).join(' ');
+  var lanes = rg.meses.map(function (m, i) {
+    var x = (E.dd(rg.d0, m.d0) / rg.total * 100).toFixed(3);
+    return 'linear-gradient(90deg,transparent ' + x + '%,var(--line2) ' + x + '%,var(--line2) calc(' + x + '% + 1px),transparent calc(' + x + '% + 1px))';
+  }).join(',');
+
+  var hdr = '<div class="hdr"><div class="lbl" style="border-bottom:0"><div class="eyebrow">Colaborador · cinta de períodos</div></div>' +
+    '<div><div class="months" style="grid-template-columns:' + cols + '">' +
+    rg.meses.map(function (m) { return '<div>' + m.et + (m.m === 0 || m.i === 0 ? ' <span style="color:var(--faint)">' + String(m.y).slice(2) + '</span>' : '') + '</div>'; }).join('') +
+    '</div></div></div>';
+
+  var body = '', area = null;
+  lista.forEach(function (e) {
+    var s = C.emp[e.cod];
+    if (UI.cronoGrupo && (e.area || '—') !== area) {
+      area = e.area || '—';
+      body += '<div class="row" style="background:#F4F7FA"><div class="lbl" style="background:#F4F7FA"><b style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">' + esc(area) + '</b></div><div class="lane" style="height:20px"></div></div>';
+    }
+    var bars = '';
+    DB.movimientos.forEach(function (m) {
+      if (m.cod !== e.cod || m.estado === 'Pagada') return;
+      var d1 = E.pd(m.desde), d2 = E.pd(m.hasta); if (!d1 || !d2) return;
+      if (d2 < rg.d0 || d1 > rg.d1) return;
+      var a = d1 < rg.d0 ? rg.d0 : d1, b = d2 > rg.d1 ? rg.d1 : d2;
+      var L = E.pct(rg, a), W = Math.max(0.6, (E.dd(a, b) + 1) / rg.total * 100);
+      var cls = m.estado === 'Propuesta' ? 'prop' : (m.seg === 'adic' ? 'adic' : m.seg === 'ley' ? 'ley' : 'mixto');
+      var dm = E.diasMov(m, e, P);
+      bars += '<div class="bar ' + cls + '" style="left:' + L.toFixed(2) + '%;width:' + W.toFixed(2) + '%" data-act="editMov" data-id="' + m.id + '" title="' + esc(e.nom + ' · ' + m.estado + ' · ' + dm.dias + ' días · ' + E.dmy(m.desde) + ' a ' + E.dmy(m.hasta) + (m.obs ? ' · ' + m.obs : '')) + '">' + dm.dias + ' d</div>';
+    });
+    if (s && s.tot.enCurso) {
+      var dev = s.tot.enCurso.p.exigible;
+      if (dev >= rg.d0 && dev <= rg.d1) bars += '<div class="dev" style="left:' + E.pct(rg, dev).toFixed(2) + '%" title="Devenga el período ' + s.tot.enCurso.p.n + ' el ' + E.dmy(E.fd(dev)) + '"></div>';
+    }
+    if (hoy >= rg.d0 && hoy <= rg.d1) bars += '<div class="today" style="left:' + E.pct(rg, hoy).toFixed(2) + '%" title="Hoy"></div>';
+    body += '<div class="row"><div class="lbl">' +
+      '<div style="display:flex;justify-content:space-between;gap:6px"><span class="nm" title="' + esc(e.nom) + '">' + esc(nombreCorto(e.nom)) + '</span>' +
+      '<span class="num" style="font-size:10px;color:' + (s && s.tot.pend ? 'var(--risk)' : 'var(--mute)') + '">' + (s ? s.tot.pend : 0) + ' d</span></div>' +
+      (s && s.rows.length ? '<div style="margin-top:2px">' + ribbon(s) + '</div>' : '') +
+      '</div><div class="lane" style="--lanes:' + lanes + '">' + bars + '</div></div>';
+  });
+
+  // franja de cobertura semanal
+  var sem = [], cur = rg.d0;
+  while (cur <= rg.d1) { sem.push(cur); cur = E.ad(cur, 7); }
+  var cover = sem.map(function (d) {
+    var d2 = E.ad(d, 6), n = 0;
+    lista.forEach(function (e) {
+      var hay = DB.movimientos.some(function (m) {
+        if (m.cod !== e.cod || m.estado === 'Pagada') return false;
+        var a = E.pd(m.desde), b = E.pd(m.hasta); return a && b && a <= d2 && d <= b;
+      });
+      if (hay) n++;
+    });
+    var cls = n > P.maxSimultaneos ? 'hot' : n === P.maxSimultaneos ? 'med' : '';
+    return '<div class="' + cls + '" title="Semana del ' + E.dmy(E.fd(d)) + ': ' + n + ' ausencias">' + (n || '') + '</div>';
+  }).join('');
+
+  return '<div class="card"><div class="hd"><h2>Cronograma de vacaciones</h2>' +
+    '<div class="desc">Barras sólidas: aprobado o gozado. Barras rayadas: propuesta editable. Línea punteada dorada: fecha en que devenga el nuevo período.</div>' +
+    '<div class="tools">' +
+    '<label class="chk">Desde <input type="month" data-b="ui:cronoDesde" data-fk="ui:cronoDesde" value="' + esc(UI.cronoDesde) + '" style="width:120px"></label>' +
+    selc('ui:cronoMeses', UI.cronoMeses, [[6, '6 meses'], [12, '12 meses'], [18, '18 meses'], [24, '24 meses']], 'style="width:auto"') +
+    chk('ui:cronoGrupo', UI.cronoGrupo, 'Agrupar por área') +
+    '<button class="btn g" data-act="genplan">Generar propuesta</button>' +
+    '</div></div>' +
+    '<div class="bd">' + barraFiltro() +
+    '<div class="legend" style="margin-top:9px"><span><i class="dot d-ley"></i>Días de ley</span><span><i class="dot d-adic"></i>Adicionales</span><span><i class="dot d-plan"></i>Propuesta</span>' +
+    '<span style="color:var(--risk)">│ hoy</span><span style="color:var(--adic)">┊ devengo</span></div></div>' +
+    '<div class="bd flush"><div class="tw" style="max-height:72vh;position:relative"><div class="gantt">' + hdr + body + '</div>' +
+    '<div class="row" style="display:grid;grid-template-columns:212px 1fr;border-top:1px solid var(--ink);background:#FBFCFD">' +
+    '<div class="lbl" style="background:#FBFCFD"><div class="eyebrow">Ausencias por semana</div></div>' +
+    '<div class="cover" style="grid-template-columns:repeat(' + sem.length + ',1fr)">' + cover + '</div></div>' +
+    '</div></div></div>' +
+    '<p class="note">La franja inferior cuenta cuántas personas del listado visible están ausentes cada semana. Se pinta en ámbar al alcanzar el máximo de ' + P.maxSimultaneos + ' ausencias simultáneas y en rojo al superarlo, para que la programación no deje un área descubierta. Ajusta ese máximo en Parámetros.</p>';
+}
+
+/* =====================================================================
+   6 · PLAN ANUAL (matriz colaborador × mes)
+   ===================================================================== */
+function diasEnMes(m, e, y, mes) {
+  var a = E.pd(m.desde), b = E.pd(m.hasta); if (!a || !b) return 0;
+  var m0 = new Date(Date.UTC(y, mes, 1)), m1 = new Date(Date.UTC(y, mes + 1, 0));
+  if (b < m0 || a > m1) return 0;
+  var x = a < m0 ? m0 : a, z = b > m1 ? m1 : b;
+  return E.dd(x, z) + 1;
+}
+function vPlan() {
+  var P = DB.params, hoy = HOY();
+  if (!UI.planAnio) UI.planAnio = hoy.getUTCFullYear();
+  var y = +UI.planAnio;
+  var lista = filtrados().filter(function (e) { return e.activo !== false && e.ing; });
+  var TM = new Array(12).fill(0);
+
+  var rows = lista.map(function (e) {
+    var s = C.emp[e.cod], firm = 0, prop = 0;
+    var cs = E.MESES.map(function (_, mes) {
+      var f = 0, pOv = 0, pIni = 0;
+      DB.movimientos.forEach(function (m) {
+        if (m.cod !== e.cod || m.estado === 'Pagada') return;
+        var d = diasEnMes(m, e, y, mes); if (!d) return;
+        if (m.estado !== 'Propuesta') { f += d; return; }
+        pOv += d;
+        var i = E.pd(m.desde);
+        if (i && i.getUTCFullYear() === y && i.getUTCMonth() === mes) pIni += E.diasMov(m, e, P).dias;
+      });
+      firm += f; prop += pOv; TM[mes] += f + pOv;
+      var cont = pOv - (pIni ? Math.min(pIni, pOv) : 0);
+      return '<td class="cell c" style="width:58px;padding:2px' + (f ? ';background:var(--ley-w)' : '') + '">' +
+        (f ? '<div class="num" style="font-size:10px;color:var(--ley);font-weight:700" title="Días ya aprobados o gozados en el mes">' + f + '</div>' : '') +
+        inp('plan:' + e.cod + ':' + mes, pIni || '', 'number', 'min="0" max="31" step="1" placeholder="·" style="text-align:center;min-width:44px"') +
+        (cont > 0 && !pIni ? '<div class="num" style="font-size:9.5px;color:var(--mute)" title="Continúa una propuesta del mes anterior">↳' + cont + '</div>' : '') +
+        '</td>';
+    }).join('');
+    var prim = s.rows.filter(function (r) { return r.p.cerrado && r.pend > 0; })[0];
+    return '<tr><td class="sticky-l"><div style="display:flex;flex-direction:column"><span class="nm" title="' + esc(e.nom) + '">' + esc(nombreCorto(e.nom)) + '</span>' +
+      '<span class="cod">' + esc(e.area || '—') + '</span></div></td>' +
+      '<td class="n">' + s.tot.pendLey + '</td><td class="n">' + s.tot.pendAdic + '</td>' +
+      '<td class="c" style="white-space:nowrap">' + (prim ? E.dmy(E.fd(prim.p.vence)) + ' ' + pillRiesgo(prim.riesgo) : '—') + '</td>' +
+      '<td class="c" style="white-space:nowrap">' + (s.tot.enCurso ? E.dmy(E.fd(s.tot.enCurso.p.exigible)) + ' <span class="cod">+' + s.tot.enCurso.p.total + '</span>' : '—') + '</td>' +
+      cs +
+      '<td class="n">' + (firm + prop) + '</td><td class="n"><b>' + s.tot.proyPend + '</b></td>' +
+      '<td class="n">' + E.money((firm + prop) * s.tot.valorDia) + '</td></tr>';
+  }).join('');
+
+  return '<div class="card"><div class="hd"><h2>Plan anual de vacaciones ' + y + '</h2>' +
+    '<div class="desc">Escribe el número de días en el mes y se crea la propuesta desde el primer lunes disponible; borra la celda y desaparece. En azul, los días ya aprobados o gozados, que esta matriz no modifica.</div>' +
+    '<div class="tools">' +
+    '<label class="chk">Año ' + inp('ui:planAnio', y, 'number', 'min="2000" max="2100" style="width:78px"') + '</label>' +
+    '<button class="btn p" data-act="genplan">Generar propuesta</button>' +
+    '<button class="btn g" data-act="aprobarProp">Aprobar propuestas</button>' +
+    '<button class="btn d" data-act="limpiarProp">Borrar propuestas</button>' +
+    '<button class="btn g" data-act="csvPlan">Exportar CSV</button>' +
+    '</div></div>' +
+    '<div class="bd">' + barraFiltro() + '</div>' +
+    '<div class="bd flush"><div class="tw" style="max-height:72vh"><table class="zebra">' +
+    '<thead><tr class="grp"><th class="sticky-l" colspan="5">Situación al ' + E.dmy(E.fd(hoy)) + '</th><th colspan="12">Programación mensual ' + y + ' (días)</th><th colspan="3">Resultado</th></tr>' +
+    '<tr><th class="sticky-l">Colaborador</th><th class="n">Ley</th><th class="n">Adic.</th><th class="c">Vence</th><th class="c">Próx. devengo</th>' +
+    E.MESES.map(function (m) { return '<th class="c">' + m + '</th>'; }).join('') +
+    '<th class="n">Programado</th><th class="n">Saldo proy.</th><th class="n">Costo</th></tr></thead>' +
+    '<tbody>' + (rows || '<tr><td colspan="20"><div class="empty"><b>Sin colaboradores en el filtro</b>Ajusta la búsqueda.</div></td></tr>') + '</tbody>' +
+    '<tfoot><tr><td class="sticky-l">Total mes</td><td class="n">' + C.tot.pendLey + '</td><td class="n">' + C.tot.pendAdic + '</td><td colspan="2"></td>' +
+    TM.map(function (v) { return '<td class="n">' + (v || '') + '</td>'; }).join('') +
+    '<td class="n">' + TM.reduce(function (a, b) { return a + b; }, 0) + '</td><td class="n">' + C.tot.proyPend + '</td><td></td></tr></tfoot>' +
+    '</table></div></div></div>' +
+    '<p class="note"><b>Recomendación de uso.</b> Esta matriz es la herramienta rápida de programación: una fila por persona, doce columnas de mes y el saldo proyectado a la derecha, de modo que se ve al instante si el plan liquida el pendiente. El cronograma sirve para revisar las fechas exactas y la cobertura por área; la matriz de derechos, para auditar período por período. Recuerda notificar la programación con ' + P.avisoPrevio + ' días de anticipación (Art. 73).</p>';
+}
+
+/* =====================================================================
+   7 · COSTOS
+   ===================================================================== */
+function vCostos() {
+  var P = DB.params, lista = filtrados().filter(function (e) { return e.activo !== false; });
+  var T = { sue: 0, pend: 0, pas: 0, prov: 0, plan: 0, planC: 0, pag: 0, pagC: 0 };
+  var rows = lista.map(function (e) {
+    var s = C.emp[e.cod]; if (!s) return '';
+    var vd = s.tot.valorDia, planD = 0, pagD = 0;
+    DB.movimientos.forEach(function (m) {
+      if (m.cod !== e.cod) return; var d = E.diasMov(m, e, P).dias;
+      if (m.estado === 'Propuesta') planD += d; if (m.estado === 'Pagada') pagD += d;
+    });
+    var prov = (+e.sue || 0) / 24;
+    T.sue += +e.sue || 0; T.pend += s.tot.pend; T.pas += s.tot.pasivo; T.prov += prov;
+    T.plan += planD; T.planC += planD * vd; T.pag += pagD; T.pagC += pagD * vd;
+    return '<tr><td class="sticky-l"><span class="nm">' + esc(nombreCorto(e.nom)) + '</span> <span class="cod">' + e.cod + '</span></td>' +
+      '<td>' + esc(e.area || '—') + '</td>' +
+      '<td class="n">' + E.money(e.sue || 0) + '</td><td class="n">' + E.money(vd) + '</td>' +
+      '<td class="n">' + s.tot.pendLey + '</td><td class="n">' + s.tot.pendAdic + '</td><td class="n"><b>' + s.tot.pend + '</b></td>' +
+      '<td class="n">' + E.money(s.tot.pasivo) + '</td>' +
+      '<td class="n">' + E.money(prov) + '</td>' +
+      '<td class="n">' + (planD || '—') + '</td><td class="n">' + (planD ? E.money(planD * vd) : '—') + '</td>' +
+      '<td class="n">' + (pagD || '—') + '</td><td class="n">' + (pagD ? E.money(pagD * vd) : '—') + '</td>' +
+      '<td class="n">' + E.money(s.tot.pasivoProy) + '</td></tr>';
+  }).join('');
+
+  return '<div class="grid g4" style="margin-bottom:16px">' +
+    kpi('Pasivo vacacional', E.money(T.pas), T.pend + ' días pendientes', 'cash') +
+    kpi('Provisión mensual', E.money(T.prov), 'sueldo ÷ 24 · Art. 71', 'ley') +
+    kpi('Costo del plan propuesto', E.money(T.planC), T.plan + ' días programados', 'adic') +
+    kpi('Compensado en dinero', E.money(T.pagC), T.pag + ' días adicionales pagados', 'ok') +
+    '</div>' +
+    '<div class="card"><div class="hd"><h2>Valoración por colaborador</h2>' +
+    '<div class="desc">Valor día = sueldo ÷ ' + P.divisor + (P.redondearDia ? ', redondeado a dos decimales' : ', sin redondeo') + '. Cámbialo en Parámetros.</div>' +
+    '<div class="tools"><button class="btn g" data-act="csvCostos">Exportar CSV</button></div></div>' +
+    '<div class="bd">' + barraFiltro() + '</div>' +
+    '<div class="bd flush"><div class="tw" style="max-height:70vh"><table class="zebra">' +
+    '<thead><tr class="grp"><th class="sticky-l" colspan="2"></th><th colspan="2">Base de cálculo</th><th colspan="4">Saldo pendiente</th><th>Contable</th><th colspan="2">Plan propuesto</th><th colspan="2">Compensación en dinero</th><th>Proyección</th></tr>' +
+    '<tr><th class="sticky-l">Colaborador</th><th>Área</th><th class="n">Sueldo</th><th class="n">Valor día</th>' +
+    '<th class="n">Ley</th><th class="n">Adic.</th><th class="n">Días</th><th class="n">Pasivo</th><th class="n">Provisión/mes</th>' +
+    '<th class="n">Días</th><th class="n">Costo</th><th class="n">Días</th><th class="n">Valor</th><th class="n">Pasivo tras el plan</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody>' +
+    '<tfoot><tr><td class="sticky-l">Totales (' + lista.length + ')</td><td></td><td class="n">' + E.money(T.sue) + '</td><td></td>' +
+    '<td class="n">' + C.tot.pendLey + '</td><td class="n">' + C.tot.pendAdic + '</td><td class="n">' + T.pend + '</td><td class="n">' + E.money(T.pas) + '</td>' +
+    '<td class="n">' + E.money(T.prov) + '</td><td class="n">' + T.plan + '</td><td class="n">' + E.money(T.planC) + '</td>' +
+    '<td class="n">' + T.pag + '</td><td class="n">' + E.money(T.pagC) + '</td><td class="n">' + E.money(C.tot.pasivo - T.planC > 0 ? C.tot.pasivo - T.planC : 0) + '</td></tr></tfoot>' +
+    '</table></div></div></div>' +
+    '<p class="note"><b>Advertencia metodológica.</b> El Art. 71 CT liquida las vacaciones sobre la veinticuatroava parte de todo lo percibido en el año de servicio, lo que incluye horas suplementarias, extraordinarias y toda retribución de carácter normal. Este cuadro usa solo el sueldo básico ÷ ' + P.divisor + ', por lo que <b>subestima</b> el pasivo real de quienes tienen ingresos variables. Para el cierre contable conviene alimentar la columna de sueldo con el promedio de ingresos del período.</p>';
+}
+
+/* =====================================================================
+   8 · PARÁMETROS
+   ===================================================================== */
+function vParams() {
+  var P = DB.params;
+  var fer = P.feriados.map(function (f, i) {
+    return '<tr>' + cellIn('fer:' + i + ':f', f.f, 'date', 144) + cellIn('fer:' + i + ':n', f.n, 'text', 170) +
+      '<td class="c"><button class="btn d sm" data-act="delFer" data-i="' + i + '">×</button></td></tr>';
+  }).join('');
+  var ved = (P.vedas || []).map(function (v, i) {
+    return '<tr>' + cellIn('ved:' + i + ':desde', v.desde, 'date', 144) + cellIn('ved:' + i + ':hasta', v.hasta, 'date', 144) +
+      cellIn('ved:' + i + ':n', v.n, 'text', 150) + '<td class="c"><button class="btn d sm" data-act="delVeda" data-i="' + i + '">×</button></td></tr>';
+  }).join('');
+  var ar = P.areas.map(function (a, i) {
+    var n = DB.empleados.filter(function (e) { return (e.area || '—') === a; }).length;
+    return '<tr>' + cellIn('area:' + i, a, 'text', 190) + '<td class="n">' + n + '</td>' +
+      '<td class="c">' + (n ? '' : '<button class="btn d sm" data-act="delArea" data-i="' + i + '">×</button>') + '</td></tr>';
+  }).join('');
+
+  function f(lab, b, val, help, t, extra) {
+    return '<label class="f"><span>' + lab + '</span>' + inp(b, val, t || 'number', extra || '') +
+      '<span style="font-size:11px;color:var(--mute);text-transform:none;letter-spacing:0;font-weight:400;margin-top:2px;display:block">' + help + '</span></label>';
+  }
+
+  return '<div class="grid g2">' +
+    '<div class="card"><div class="hd"><h2>Regla de derecho</h2><div class="desc">Art. 69 y 75 del Código del Trabajo</div></div><div class="bd">' +
+    f('Días base por período', 'par:diasBase', P.diasBase, 'Los 15 días ininterrumpidos que nacen al cumplir cada año de servicio.') +
+    f('Años que activan los adicionales', 'par:umbralAnios', P.umbralAnios, 'Desde el 6.º año se suma un día por cada año excedente del quinto.') +
+    f('Tope de días adicionales', 'par:topeAdic', P.topeAdic, 'Los adicionales no exceden de 15, salvo pacto en contrato individual o colectivo.') +
+    f('Períodos acumulables', 'par:acumMax', P.acumMax, 'Art. 75: hasta 3 años sin gozar, para tomarlos en el cuarto. De aquí sale la fecha de vencimiento.') +
+    f('Aviso de vencimiento (días)', 'par:avisoDias', P.avisoDias, 'Con cuánta antelación se marca un saldo como «por vencer».') +
+    f('Períodos futuros a mostrar', 'par:periodosFuturos', P.periodosFuturos, 'Cuántos años por devengar aparecen en la matriz de derechos.') +
+    chk('par:permitirAntic', P.permitirAntic, 'Permitir imputar goce a períodos aún no devengados (vacaciones anticipadas)') +
+    '</div></div>' +
+
+    '<div class="card"><div class="hd"><h2>Política interna y valoración</h2><div class="desc">Ajustable por la Fundación</div></div><div class="bd">' +
+    '<label class="f"><span>Conteo de días</span>' + selc('par:conteo', P.conteo, [['calendario', 'Días calendario (incluye fines de semana y feriados)'], ['habiles', 'Solo días hábiles']]) +
+    '<span style="font-size:11px;color:var(--mute);display:block;margin-top:2px">El Art. 69 habla de días de descanso «incluidos los no laborables» y el ERP institucional cuenta calendario. Se puede cambiar por persona en Colaboradores.</span></label>' +
+    f('Tramo corto de adicionales', 'par:tramoCorto', P.tramoCorto, 'Bloque mínimo con el que se gozan los días de antigüedad.') +
+    f('Tramo largo de adicionales', 'par:tramoLargo', P.tramoLargo, 'Bloque preferente. Se usa al generar la propuesta y al validar movimientos.') +
+    f('Divisor salarial', 'par:divisor', P.divisor, 'Valor día = sueldo ÷ divisor. 30 es la práctica habitual de nómina.') +
+    chk('par:redondearDia', P.redondearDia, 'Redondear el valor día a dos decimales antes de multiplicar') +
+    f('Máximo de ausencias simultáneas por área', 'par:maxSimultaneos', P.maxSimultaneos, 'Umbral de alerta de cobertura en el cronograma y en la propuesta automática.') +
+    f('Aviso previo de programación (días)', 'par:avisoPrevio', P.avisoPrevio, 'Art. 73: el empleador fija el período y lo notifica con tres meses de anticipación.') +
+    '<hr><div class="eyebrow" style="margin-bottom:7px">Umbrales de carga</div>' +
+    f('Carga alta desde (días)', 'par:umbralAlto', P.umbralAlto, 'A partir de aquí el saldo se considera alto. Alimenta el filtro, la columna «Carga», el anillo y la línea roja del gráfico de dispersión.') +
+    f('Carga media desde (días)', 'par:umbralMedio', P.umbralMedio, 'Debajo de este valor la carga se considera baja.') +
+    '</div></div></div>' +
+
+    '<div class="grid g3">' +
+    '<div class="card"><div class="hd"><h2>Fechas de referencia</h2></div><div class="bd">' +
+    f('Fecha del consolidado inicial', 'par:fechaCorte', P.fechaCorte, 'Corte del reporte del ERP que alimenta la columna «Consolidado».', 'date') +
+    f('Fecha de cálculo', 'par:hoyManual', P.hoyManual, 'Déjala vacía para calcular con la fecha de hoy. Fíjala para simular un cierre a una fecha determinada.', 'date') +
+    '<p class="note">Fuente de los datos base: ' + esc(P.fuente) + '.</p>' +
+    '</div></div>' +
+    '<div class="card"><div class="hd"><h2>Áreas</h2><div class="tools"><button class="btn g sm" data-act="addArea">Agregar</button></div></div>' +
+    '<div class="bd flush"><div class="tw" style="max-height:320px"><table><thead><tr><th>Área</th><th class="n">Personas</th><th></th></tr></thead><tbody>' + ar + '</tbody></table></div></div></div>' +
+    '<div class="card"><div class="hd"><h2>Ventanas restringidas</h2><div class="tools"><button class="btn g sm" data-act="addVeda">Agregar</button></div></div>' +
+    '<div class="bd flush"><div class="tw" style="max-height:320px"><table><thead><tr><th>Desde</th><th>Hasta</th><th>Motivo</th><th></th></tr></thead><tbody>' +
+    (ved || '<tr><td colspan="4" style="color:var(--mute);font-size:11.5px;padding:10px">Sin restricciones. Agrega aquí los períodos en que no se conceden vacaciones (cierre contable, auditoría, campañas).</td></tr>') +
+    '</tbody></table></div></div></div>' +
+    '</div>' +
+
+    '<div class="card"><div class="hd"><h2>Actas de aprobación</h2>' +
+    '<div class="desc">Numeración y bloques de firma del documento que autoriza las vacaciones</div>' +
+    '<div class="tools"><button class="btn g sm" data-act="addFirma">Agregar firma</button></div></div>' +
+    '<div class="bd"><div class="grid g3">' +
+    '<label class="f"><span>Prefijo del número de documento</span>' + inp('par:docPrefijo', P.docPrefijo || '', 'text') + '</label>' +
+    '<label class="f"><span>Último número emitido</span>' + inp('par:docSeq', P.docSeq || 0, 'number', 'min="0"') + '</label>' +
+    '<div style="font-size:11.5px;color:var(--mute);align-self:center">Próximo: <b class="num">' + esc((P.docPrefijo || 'FMDJ-TH-VAC') + '-' + HOY().getUTCFullYear() + '-' + String((+P.docSeq || 0) + 1).padStart(3, '0')) + '</b></div>' +
+    '</div>' +
+    '<div class="tw"><table><thead><tr><th>Rol en el acta</th><th>Nombre</th><th>Cargo</th><th></th></tr></thead><tbody>' +
+    (P.firmas || []).map(function (f, i) {
+      return '<tr>' + cellIn('firma:' + i + ':rol', f.rol, 'text', 150) + cellIn('firma:' + i + ':nombre', f.nombre, 'text', 210) +
+        cellIn('firma:' + i + ':cargo', f.cargo, 'text', 210) +
+        '<td class="c"><button class="btn d sm" data-act="delFirma" data-i="' + i + '">×</button></td></tr>';
+    }).join('') +
+    '</tbody></table></div>' +
+    '<p class="note" style="margin-top:9px">Escribe <code>{colaborador}</code> o <code>{cargo}</code> y el acta los reemplaza por los datos de cada persona. Deja el nombre vacío si la firma va en blanco para llenarse a mano.</p>' +
+    '</div></div>' +
+    '<div class="card"><div class="hd"><h2>Feriados</h2><div class="desc">Se usan para el conteo en días hábiles y para leer el cronograma</div>' +
+    '<div class="tools"><button class="btn g sm" data-act="addFer">Agregar feriado</button></div></div>' +
+    '<div class="bd flush"><div class="tw" style="max-height:340px"><table class="zebra"><thead><tr><th>Fecha</th><th>Feriado</th><th></th></tr></thead><tbody>' + fer + '</tbody></table></div></div></div>' +
+    '<p class="note">Los feriados de 2027 son referenciales: cada año el Ministerio del Trabajo publica los traslados de los feriados que caen a media semana. Verifícalos antes de cerrar la programación anual.</p>';
+}
+
+/* =====================================================================
+   9 · DATOS Y RESPALDO
+   ===================================================================== */
+function vDatos() {
+  var P = DB.params, m = NUBE.modo();
+  var cNube = '<div class="card"><div class="hd"><h2>Conexión con la nube</h2>' +
+    '<div class="desc">Google Sheets como base de datos, a través de Apps Script</div></div><div class="bd">' +
+    '<div class="grid g3" style="margin-bottom:12px">' +
+    kpi('Modo detectado', m === 'apps' ? 'Servidor' : m === 'url' ? 'Enlace' : 'Local', NUBE.etiqueta(), m === 'local' ? '' : 'ok') +
+    kpi('Versión en la nube', NUBE.rev || '—', NUBE.ultima ? 'guardado ' + esc(NUBE.ultima) : 'sin guardar todavía', 'ley') +
+    kpi('Estado', '', NUBE.estadoTxt || 'sin actividad', 'cash') +
+    '</div>' +
+    (m === 'apps' ? '<div class="alert i">Esta página la está sirviendo tu propio proyecto de Apps Script, así que no hace falta enlace ni token: los datos viajan directo a la hoja de cálculo.</div>' :
+      '<div class="grid g2">' +
+      '<label class="f"><span>Enlace de la aplicación web (termina en /exec)</span>' + inp('par:nubeUrl', P.nubeUrl || '', 'text', 'placeholder="https://script.google.com/macros/s/AKfy…/exec"') + '</label>' +
+      '<label class="f"><span>Token compartido</span>' + inp('par:nubeToken', P.nubeToken || '', 'text', 'placeholder="el mismo que pusiste en el script"') + '</label>' +
+      '</div>') +
+    '<div class="tools" style="margin-top:6px">' +
+    '<button class="btn g" data-act="probarNube">Probar conexión</button>' +
+    '<button class="btn g" data-act="bajarNube">Traer de la nube</button>' +
+    '<button class="btn p" data-act="subirNube">Guardar en la nube</button>' +
+    chk('par:nubeAuto', !!P.nubeAuto, 'Guardar automáticamente al editar') +
+    (m === 'url' ? '<button class="btn g" data-act="enlaceNube">Generar mi enlace de acceso</button>' : '') +
+    '</div>' +
+    '<p class="note" style="margin-top:11px">El sistema avisa si otra persona guardó cambios mientras trabajabas y te deja elegir entre traer su versión o sobrescribirla, en lugar de perder trabajo en silencio. Aun con la nube conectada, descarga un respaldo JSON antes de cualquier cambio masivo.</p>' +
+    '</div></div>';
+  return cNube + '<div class="grid g2">' +
+    '<div class="card"><div class="hd"><h2>Respaldo y traslado</h2><div class="desc">El archivo JSON contiene todo: colaboradores, consolidado, movimientos y parámetros</div></div><div class="bd">' +
+    '<div class="tools" style="margin-bottom:12px">' +
+    '<button class="btn p" data-act="expJson">Descargar respaldo JSON</button>' +
+    '<button class="btn g" data-act="impJson">Cargar respaldo</button>' +
+    '<button class="btn g" data-act="guardar">Guardar en el navegador</button>' +
+    '<button class="btn g" data-act="print">Imprimir la vista</button>' +
+    '</div>' +
+    '<p class="note" style="margin-bottom:10px">Este archivo funciona sin servidor ni base de datos: guarda una copia del respaldo en la carpeta de Talento Humano cada vez que registres movimientos. Si lo publicas en GitHub Pages, el respaldo sigue siendo el mecanismo de traslado entre equipos.</p>' +
+    '<div class="tools"><button class="btn d" data-act="reset">Restaurar los datos originales</button>' +
+    '<button class="btn d" data-act="vaciar">Vaciar movimientos</button></div>' +
+    '</div></div>' +
+    '<div class="card"><div class="hd"><h2>Exportar a Excel</h2><div class="desc">CSV con punto y coma, listo para abrir en Excel en español</div></div><div class="bd">' +
+    '<div class="tools">' +
+    '<button class="btn g" data-act="csvEmp">Colaboradores</button>' +
+    '<button class="btn g" data-act="csvDer">Derechos por período</button>' +
+    '<button class="btn g" data-act="csvMov">Movimientos</button>' +
+    '<button class="btn g" data-act="csvPlan">Plan anual</button>' +
+    '<button class="btn g" data-act="csvCostos">Costos</button>' +
+    '</div>' +
+    '<hr><div class="eyebrow" style="margin-bottom:6px">Estado</div>' +
+    '<div style="font-size:12.5px">Colaboradores: <b>' + DB.empleados.length + '</b> · Movimientos: <b>' + DB.movimientos.length + '</b> · ' +
+    'Registros de consolidado: <b>' + Object.keys(DB.consolidado).reduce(function (a, k) { return a + Object.keys(DB.consolidado[k]).length; }, 0) + '</b></div>' +
+    '</div></div></div>' +
+
+    '<div class="card"><div class="hd"><h2>Cómo calcula el sistema</h2></div><div class="bd">' +
+    '<details class="acc" open><summary>Derecho por período</summary><div>' +
+    '<p>Cada año de servicio cumplido abre un período. El período N va del aniversario N−1 al día previo al aniversario N, y otorga <b>' + DB.params.diasBase + ' días de ley</b> más <b>N − ' + DB.params.umbralAnios + ' días adicionales</b> cuando N supera los ' + DB.params.umbralAnios + ' años, con tope de ' + DB.params.topeAdic + '. Así, el 6.º año da 16 días, el 10.º da 20 y desde el 20.º se estabiliza en 30.</p>' +
+    '<p>Ejemplos con tus casos: quien ingresó el 18/08/2025 devenga 15 días el 18/08/2026; quien ingresó el 20/07/2020 devenga 16 días el 20/07/2026 porque cumple 6 años; quien ingresó en 1988 devenga 30 días, el máximo legal.</p></div></details>' +
+    '<details class="acc"><summary>Imputación del goce</summary><div>' +
+    '<p>Lo gozado se descuenta del período más antiguo con saldo y, dentro de cada período, primero de los 15 días de ley y después de los adicionales. Es el criterio más protector: cierra primero la obligación que no admite compensación en dinero (Art. 72) y consume antes los saldos próximos a vencer.</p>' +
+    '<p>Puedes forzar la imputación a un período concreto escribiendo su número en la columna «Período» del registro. Si un movimiento supera el saldo disponible, el sistema lo marca en rojo en lugar de dejar saldos negativos.</p></div></details>' +
+    '<details class="acc"><summary>Vencimiento y acumulación</summary><div>' +
+    '<p>Cada período vence ' + DB.params.acumMax + ' años después de hacerse exigible: es el límite del Art. 75, que permite no usar las vacaciones hasta por tres años consecutivos para gozarlas en el cuarto. Los saldos que pasan ese plazo se marcan «Vencido»: el derecho no se extingue, pero la Fundación queda expuesta a tener que pagarlos.</p></div></details>' +
+    '<details class="acc"><summary>Qué falta decidir</summary><div>' +
+    '<p>Tres definiciones institucionales antes de convertir esta maqueta en el sistema definitivo:</p>' +
+    '<ol><li><b>Base de valoración.</b> Mantener el sueldo básico ÷ 30 o alimentar el promedio de ingresos del año, que es lo que manda el Art. 71.</li>' +
+    '<li><b>Política de adicionales.</b> Confirmar los tramos de 2 o 5 días y en qué casos se autoriza la compensación en dinero, que es potestad del empleador.</li>' +
+    '<li><b>Las ventanas restringidas están vacías.</b> Si hay épocas en que no se conceden vacaciones —cierre contable, auditoría externa, campañas—, cárgalas en Parámetros antes de aprobar el plan: la propuesta automática las respeta.</li></ol></div></details>' +
+    '</div></div>';
+}
+
+var VIEWS = { panel: vPanel, equipo: vEquipo, derechos: vDerechos, movs: vMovs, crono: vCrono, plan: vPlan, aprob: vAprob, costos: vCostos, params: vParams, datos: vDatos };
+
+/* =====================================================================
+   7 · APROBACIÓN — acta individual imprimible y tablero de autorizaciones
+   ===================================================================== */
+
+function movsAprobables(cod) {
+  return DB.movimientos.filter(function (m) {
+    return m.cod === cod && (m.estado === 'Propuesta' || m.estado === 'Aprobada');
+  }).sort(function (a, b) { return String(a.desde).localeCompare(String(b.desde)); });
+}
+function incluido(id) { return UI.actaExc.indexOf(id) < 0; }
+function numeroDoc(m) {
+  var P = DB.params;
+  return m && m.doc ? m.doc : (P.docPrefijo || 'FMDJ-TH-VAC') + '-' + HOY().getUTCFullYear() + '-' + String((+P.docSeq || 0) + 1).padStart(3, '0');
+}
+function firmasDe(e) {
+  var P = DB.params;
+  return (P.firmas || []).map(function (f) {
+    return {
+      rol: f.rol,
+      nombre: String(f.nombre || '').replace('{colaborador}', e.nom).replace('{cargo}', e.cargo || ''),
+      cargo: String(f.cargo || '').replace('{colaborador}', e.nom).replace('{cargo}', e.cargo || '')
+    };
+  });
+}
+
+/* ---------- el acta ---------- */
+function acta(e, movs) {
+  var P = DB.params, hoy = HOY(), s = C.emp[e.cod];
+  if (!s || !e.ing) return '<div class="empty"><b>Falta la fecha de ingreso</b>Sin ese dato no se puede emitir el acta de ' + esc(e.nom) + '.</div>';
+
+  /* --- proyección: saldo después de lo que se autoriza --- */
+  var diasAut = 0, valAut = 0, impAcum = {};
+  movs.forEach(function (m) {
+    var dm = E.diasMov(m, e, P), d = s.det[m.id];
+    diasAut += dm.dias; valAut += dm.dias * s.tot.valorDia;
+    if (d && d.imp) d.imp.forEach(function (i) {
+      var k = i.n + '|' + i.seg;
+      impAcum[k] = (impAcum[k] || 0) + i.dias;
+    });
+  });
+
+  /* --- períodos: los que tienen saldo o movimiento, más un resumen de los cerrados --- */
+  var cerr = s.rows.filter(function (r) { return r.p.cerrado; });
+  var conSaldo = cerr.filter(function (r) { return r.pend > 0 || impAcum[r.p.n + '|ley'] || impAcum[r.p.n + '|adic']; });
+  var mostrar = UI.actaDetalle ? cerr : conSaldo;
+  var ocultos = cerr.length - mostrar.length;
+  var resumenOcultos = cerr.filter(function (r) { return mostrar.indexOf(r) < 0; });
+  var diasOcultos = resumenOcultos.reduce(function (a, r) { return a + r.p.total; }, 0);
+
+  var filas = mostrar.map(function (r) {
+    var p = r.p, aut = (impAcum[p.n + '|ley'] || 0) + (impAcum[p.n + '|adic'] || 0);
+    return '<tr>' +
+      '<td class="c">' + p.n + '</td>' +
+      '<td>' + E.dmy(E.fd(p.desde)) + ' – ' + E.dmy(E.fd(p.hasta)) + '</td>' +
+      '<td class="n">' + p.ley + '</td><td class="n">' + p.adic + '</td><td class="n">' + p.total + '</td>' +
+      '<td class="n">' + (r.gLey + r.gAdic) + '</td>' +
+      '<td class="n">' + (r.pAdic || '—') + '</td>' +
+      '<td class="n"><b>' + r.pend + '</b></td>' +
+      '<td class="n" style="color:var(--ley)">' + (aut || '—') + '</td>' +
+      '<td class="n">' + (r.pend - aut) + '</td>' +
+      '<td>' + E.dmy(E.fd(p.vence)) + '</td>' +
+      '<td class="c">' + pillRiesgo(r.riesgo) + '</td></tr>';
+  }).join('');
+
+  var filasMov = movs.map(function (m) {
+    var dm = E.diasMov(m, e, P), d = s.det[m.id];
+    var fin = E.pd(m.hasta), reint = fin ? E.sigHabil(fin, P.feriados || []) : null;
+    return '<tr>' +
+      '<td>' + E.dmyc(m.desde) + '<div style="font-size:10px;color:var(--mute)">' + esc(E.diaSem(E.pd(m.desde))) + '</div></td>' +
+      '<td>' + E.dmyc(m.hasta) + '<div style="font-size:10px;color:var(--mute)">' + esc(E.diaSem(fin)) + '</div></td>' +
+      '<td class="n"><b>' + dm.dias + '</b></td>' +
+      '<td class="n">' + dm.hab + '</td>' +
+      '<td>' + (reint ? '<b>' + E.dmyc(E.fd(reint)) + '</b><div style="font-size:10px;color:var(--mute)">' + esc(E.diaSem(reint)) + '</div>' : '—') + '</td>' +
+      '<td>' + chipsImp(d ? d.imp : null) + '</td>' +
+      '<td class="n">' + E.money(dm.dias * s.tot.valorDia) + '</td>' +
+      '<td class="c">' + pill(m.estado, m.estado === 'Aprobada' ? 'p-ok' : 'p-warn') + '</td>' +
+      '</tr>';
+  }).join('');
+
+  var hist = s.movs.filter(function (m) { return m.estado === 'Gozada' || m.estado === 'Pagada'; });
+  var doc = movs.length ? numeroDoc(movs[0]) : numeroDoc(null);
+  var aprob = movs.filter(function (m) { return m.aprobFecha; })[0];
+
+  return '<div class="card acta"><div class="bd" style="padding:22px 26px">' +
+
+    /* membrete */
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px">' +
+    '<div><div style="font-family:var(--serif);font-size:17px;font-weight:600">' + esc(P.org || 'Fundación Mariana de Jesús') + '</div>' +
+    '<div style="font-family:var(--serif);font-style:italic;font-size:11.5px;color:var(--mute)">' + esc(P.lema || '') + '</div>' +
+    '<div class="eyebrow" style="margin-top:6px">Dirección de Desarrollo Organizacional y Talento Humano</div></div>' +
+    '<div style="text-align:right;font-size:11px;line-height:1.6">' +
+    '<div class="num" style="font-size:13px;font-weight:700">' + esc(doc) + '</div>' +
+    '<div>Quito, ' + E.dmyc(E.fd(hoy)) + '</div>' +
+    (aprob ? '<div style="color:var(--ok)">Autorizado el ' + E.dmy(aprob.aprobFecha) + '</div>' : '<div style="color:var(--warn)">Pendiente de autorización</div>') +
+    '</div></div>' +
+
+    '<h2 style="font-size:16px;text-align:center;margin-bottom:2px">Solicitud y autorización de vacaciones</h2>' +
+    '<div style="text-align:center;font-size:11px;color:var(--mute);margin-bottom:16px">Código del Trabajo del Ecuador, artículos 69 a 76</div>' +
+
+    /* datos del colaborador */
+    '<div class="eyebrow" style="margin-bottom:5px">1 · Datos del colaborador</div>' +
+    '<table class="acta-t" style="margin-bottom:16px"><tbody>' +
+    '<tr><td style="width:19%;color:var(--mute)">Apellidos y nombres</td><td style="width:31%"><b>' + esc(e.nom) + '</b></td>' +
+    '<td style="width:19%;color:var(--mute)">Cédula</td><td class="num">' + esc(e.ci || '—') + '</td></tr>' +
+    '<tr><td style="color:var(--mute)">Cargo</td><td>' + esc(e.cargo || '—') + '</td>' +
+    '<td style="color:var(--mute)">Área</td><td>' + esc(e.area || '—') + '</td></tr>' +
+    '<tr><td style="color:var(--mute)">Fecha de ingreso</td><td class="num">' + E.dmyc(e.ing) + '</td>' +
+    '<td style="color:var(--mute)">Tiempo de servicio</td><td><b>' + s.tot.anios + ' años cumplidos</b>' +
+    (s.tot.enCurso ? ' <span style="color:var(--mute)">· devenga el período ' + s.tot.enCurso.p.n + ' el ' + E.dmy(E.fd(s.tot.enCurso.p.exigible)) + '</span>' : '') + '</td></tr>' +
+    '<tr><td style="color:var(--mute)">Remuneración</td><td class="num">' + E.money(e.sue || 0) + '</td>' +
+    '<td style="color:var(--mute)">Valor del día</td><td class="num">' + E.money(s.tot.valorDia) + ' <span style="color:var(--mute);font-size:10.5px">(sueldo ÷ ' + P.divisor + ')</span></td></tr>' +
+    '</tbody></table>' +
+
+    /* situación */
+    '<div class="eyebrow" style="margin-bottom:5px">2 · Situación de sus vacaciones al ' + E.dmyc(E.fd(hoy)) + '</div>' +
+    '<div style="display:flex;gap:22px;flex-wrap:wrap;margin-bottom:10px;padding:10px 12px;background:#FBFCFD;border:1px solid var(--line)">' +
+    [['Días devengados', s.tot.dev], ['Gozados', s.tot.gozLey + s.tot.gozAdic], ['Compensados en dinero', s.tot.pagAdic],
+    ['Saldo pendiente', s.tot.pend], ['Valor del saldo', E.money(s.tot.pasivo)]].map(function (x) {
+      return '<div><div class="eyebrow">' + x[0] + '</div><div class="num" style="font-size:19px;font-weight:600">' + x[1] + '</div></div>';
+    }).join('') +
+    '<div style="flex:1;min-width:150px"><div class="eyebrow">Composición del saldo</div>' +
+    '<div style="font-size:12px"><span class="dot d-ley"></span>' + s.tot.pendLey + ' de ley · <span class="dot d-adic"></span>' + s.tot.pendAdic + ' por antigüedad</div>' +
+    '<div style="margin-top:4px">' + ribbon(s) + '</div></div>' +
+    '</div>' +
+
+    '<table class="acta-t zebra" style="margin-bottom:6px"><thead><tr>' +
+    '<th class="c">N.º</th><th>Año de servicio</th><th class="n">Ley</th><th class="n">Antig.</th><th class="n">Total</th>' +
+    '<th class="n">Gozados</th><th class="n">Pagados</th><th class="n">Saldo</th><th class="n">Se autoriza</th><th class="n">Queda</th>' +
+    '<th>Vence (Art. 75)</th><th class="c">Estado</th></tr></thead><tbody>' + filas +
+    (resumenOcultos.length ? '<tr style="color:var(--mute)"><td class="c">—</td><td>Períodos ' + resumenOcultos[0].p.n + ' a ' + resumenOcultos[resumenOcultos.length - 1].p.n + ', gozados en su totalidad</td>' +
+      '<td colspan="2"></td><td class="n">' + diasOcultos + '</td><td class="n">' + diasOcultos + '</td><td colspan="6"></td></tr>' : '') +
+    '</tbody><tfoot><tr><td colspan="4">Totales devengados</td><td class="n">' + s.tot.dev + '</td>' +
+    '<td class="n">' + (s.tot.gozLey + s.tot.gozAdic) + '</td><td class="n">' + s.tot.pagAdic + '</td>' +
+    '<td class="n">' + s.tot.pend + '</td><td class="n">' + diasAut + '</td><td class="n">' + (s.tot.pend - diasAut) + '</td>' +
+    '<td colspan="2"></td></tr></tfoot></table>' +
+    (ocultos && !UI.actaDetalle ? '<div style="font-size:10.5px;color:var(--mute);margin-bottom:16px">Se omiten ' + ocultos + ' períodos anteriores sin saldo. Activa «Detalle completo» para incluirlos.</div>' : '<div style="margin-bottom:16px"></div>') +
+
+    /* lo que se autoriza */
+    '<div class="eyebrow" style="margin-bottom:5px">3 · Vacaciones que se autorizan</div>' +
+    (movs.length ?
+      '<table class="acta-t" style="margin-bottom:8px"><thead><tr>' +
+      '<th>Desde</th><th>Hasta</th><th class="n">Días</th><th class="n">Hábiles</th><th>Se reintegra</th><th>Imputación</th><th class="n">Valor</th><th class="c">Situación</th>' +
+      '</tr></thead><tbody>' + filasMov + '</tbody>' +
+      '<tfoot><tr><td colspan="2">Total autorizado</td><td class="n">' + diasAut + '</td><td colspan="3"></td><td class="n">' + E.money(valAut) + '</td><td></td></tr></tfoot></table>' +
+      '<p style="font-size:11px;color:var(--ink2);margin:0 0 14px">La remuneración correspondiente a este período se paga por adelantado, conforme al inciso tercero del artículo 69. ' +
+      'Tras este goce, el saldo de <b>' + s.tot.pend + '</b> días queda en <b>' + (s.tot.pend - diasAut) + '</b> días, equivalentes a ' + E.money((s.tot.pend - diasAut) * s.tot.valorDia) + '.</p>'
+      : '<div class="alert w" style="margin-bottom:14px">No hay vacaciones seleccionadas para autorizar. Selecciónalas en la lista de la izquierda o prográmalas primero en el plan anual.</div>') +
+
+    /* historial */
+    (UI.actaHist && hist.length ?
+      '<div class="eyebrow" style="margin-bottom:5px">4 · Goces anteriores registrados</div>' +
+      '<table class="acta-t zebra" style="margin-bottom:16px"><thead><tr><th>Desde</th><th>Hasta</th><th class="n">Días</th><th class="c">Tipo</th><th>Observación</th></tr></thead><tbody>' +
+      hist.map(function (m) {
+        return '<tr><td>' + E.dmy(m.desde) + '</td><td>' + E.dmy(m.hasta) + '</td><td class="n">' + E.diasMov(m, e, P).dias + '</td>' +
+          '<td class="c">' + pill(m.estado, m.estado === 'Pagada' ? 'p-pago' : 'p-mute') + '</td><td>' + esc(m.obs || '') + '</td></tr>';
+      }).join('') + '</tbody></table>' : '') +
+
+    /* base legal */
+    '<div class="eyebrow" style="margin-bottom:5px">' + (UI.actaHist && hist.length ? '5' : '4') + ' · Fundamento</div>' +
+    '<p style="font-size:10.5px;color:var(--ink2);line-height:1.6;margin:0 0 18px;border-left:2px solid var(--line);padding-left:10px">' +
+    '<b>Art. 69.</b> Todo trabajador tiene derecho a gozar anualmente de un período ininterrumpido de quince días de descanso, incluidos los días no laborables. Quienes hubieren prestado servicios por más de cinco años al mismo empleador gozan de un día adicional por cada año excedente, hasta un máximo de quince. ' +
+    '<b>Art. 71.</b> La liquidación se calcula sobre la veinticuatroava parte de lo percibido en el año de servicio. ' +
+    '<b>Art. 72.</b> Las vacaciones anuales son irrenunciables y no pueden ser compensadas en dinero, salvo los días adicionales por antigüedad. ' +
+    '<b>Art. 73.</b> El empleador fija la época del goce y la notifica con tres meses de anticipación. ' +
+    '<b>Art. 75.</b> El trabajador puede acumular hasta tres períodos para gozarlos en el cuarto año.</p>' +
+
+    /* firmas */
+    '<div style="display:grid;grid-template-columns:repeat(' + Math.min(4, Math.max(1, firmasDe(e).length)) + ',1fr);gap:16px;margin-top:26px">' +
+    firmasDe(e).map(function (f) {
+      return '<div style="text-align:center">' +
+        '<div style="border-top:1px solid var(--ink);margin:0 6px 5px;padding-top:5px"></div>' +
+        '<div style="font-size:11px;font-weight:600;min-height:15px">' + esc(f.nombre || '') + '</div>' +
+        '<div style="font-size:10px;color:var(--mute);min-height:13px">' + esc(f.cargo || '') + '</div>' +
+        '<div class="eyebrow" style="margin-top:3px">' + esc(f.rol || '') + '</div></div>';
+    }).join('') +
+    '</div>' +
+
+    '<div style="margin-top:22px;padding-top:8px;border-top:1px solid var(--line2);font-size:9.5px;color:var(--faint);display:flex;justify-content:space-between">' +
+    '<span>Documento generado por el sistema de control de vacaciones · versión de datos ' + (NUBE.rev || '—') + '</span>' +
+    '<span>' + esc(doc) + ' · ' + E.dmy(E.fd(hoy)) + '</span></div>' +
+
+    '</div></div>';
+}
+
+/* ---------- la vista ---------- */
+function vAprob() {
+  var P = DB.params, hoy = HOY();
+  var pend = {};
+  DB.movimientos.forEach(function (m) {
+    if (m.estado === 'Propuesta' || m.estado === 'Aprobada') (pend[m.cod] = pend[m.cod] || []).push(m);
+  });
+  var codsPend = Object.keys(pend).filter(function (c) { return !!emp(c); });
+  var lista = filtrados().filter(function (e) { return e.activo !== false; });
+
+  /* --- panel lateral de selección --- */
+  var items = lista.filter(function (e) { return pend[e.cod] || e.cod === UI.aprobCod; }).map(function (e) {
+    var ms = pend[e.cod] || [], s = C.emp[e.cod];
+    var dias = ms.reduce(function (a, m) { return a + E.diasMov(m, e, P).dias; }, 0);
+    var nAp = ms.filter(function (m) { return m.estado === 'Aprobada'; }).length;
+    return '<div style="padding:7px 10px;border-bottom:1px solid var(--line2);cursor:pointer;' +
+      (UI.aprobCod === e.cod ? 'background:var(--ley-w);box-shadow:inset 3px 0 0 var(--ley)' : '') + '" data-act="verActa" data-cod="' + e.cod + '">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:12px">' + esc(nombreCorto(e.nom)) + '</b>' +
+      '<span class="num" style="font-size:11px">' + dias + ' d</span></div>' +
+      '<div style="font-size:10.5px;color:var(--mute)">' + esc(G.corto(e.area || '—', 30)) + '</div>' +
+      '<div style="margin-top:3px">' + (nAp ? pill(nAp + ' aprobadas', 'p-ok') + ' ' : '') +
+      (ms.length - nAp ? pill((ms.length - nAp) + ' por aprobar', 'p-warn') : '') +
+      (s && s.tot.pend ? ' <span style="font-size:10px;color:var(--mute)">saldo ' + s.tot.pend + '</span>' : '') + '</div></div>';
+  }).join('');
+
+  /* --- cuerpo --- */
+  var cuerpo;
+  if (UI.aprobCod && emp(UI.aprobCod)) {
+    var e = emp(UI.aprobCod), ms = (pend[e.cod] || []).filter(function (m) { return incluido(m.id); });
+    var todas = pend[e.cod] || [];
+    var sel = todas.length ? '<div class="card"><div class="hd"><h2>Movimientos del acta</h2>' +
+      '<div class="desc">Desmarca lo que no quieras incluir en este documento</div></div><div class="bd">' +
+      todas.map(function (m) {
+        var dm = E.diasMov(m, e, P);
+        return '<label class="chk" style="display:flex;gap:8px;padding:4px 0;font-size:12px">' +
+          '<input type="checkbox" data-act="togActa" data-id="' + m.id + '"' + (incluido(m.id) ? ' checked' : '') + ' style="width:auto">' +
+          '<span>' + E.dmy(m.desde) + ' a ' + E.dmy(m.hasta) + ' · <b>' + dm.dias + ' d</b> · ' + esc(m.estado) +
+          (m.doc ? ' · <span class="cod">' + esc(m.doc) + '</span>' : '') + '</span></label>';
+      }).join('') + '</div></div>' : '';
+    cuerpo = sel + acta(e, ms);
+  } else {
+    /* tablero consolidado */
+    var filas = codsPend.map(function (c) {
+      var e = emp(c), ms = pend[c], s = C.emp[c];
+      var dias = ms.reduce(function (a, m) { return a + E.diasMov(m, e, P).dias; }, 0);
+      var pri = ms.slice().sort(function (a, b) { return String(a.desde).localeCompare(String(b.desde)); })[0];
+      var ult = ms.slice().sort(function (a, b) { return String(b.hasta).localeCompare(String(a.hasta)); })[0];
+      var nAp = ms.filter(function (m) { return m.estado === 'Aprobada'; }).length;
+      return '<tr style="cursor:pointer" data-act="verActa" data-cod="' + c + '">' +
+        '<td><b>' + esc(nombreCorto(e.nom)) + '</b><div class="cod">' + esc(G.corto(e.area || '—', 34)) + '</div></td>' +
+        '<td class="n">' + s.tot.pend + '</td>' +
+        '<td class="c">' + pill(nivelCarga(s.tot.pend).lab, nivelCarga(s.tot.pend).cls) + '</td>' +
+        '<td class="n">' + ms.length + '</td>' +
+        '<td>' + E.dmy(pri.desde) + ' – ' + E.dmy(ult.hasta) + '</td>' +
+        '<td class="n"><b>' + dias + '</b></td>' +
+        '<td class="n">' + (s.tot.pend - dias) + '</td>' +
+        '<td class="n">' + E.money(dias * s.tot.valorDia) + '</td>' +
+        '<td class="c">' + (nAp === ms.length ? pill('Autorizado', 'p-ok') : nAp ? pill('Parcial', 'p-warn') : pill('Por autorizar', 'p-risk')) + '</td>' +
+        '<td class="c"><button class="btn g sm" data-act="verActa" data-cod="' + c + '">Ver acta</button></td></tr>';
+    }).join('');
+    var totD = codsPend.reduce(function (a, c) { return a + pend[c].reduce(function (x, m) { return x + E.diasMov(m, emp(c), P).dias; }, 0); }, 0);
+    var totV = codsPend.reduce(function (a, c) { var s = C.emp[c]; return a + pend[c].reduce(function (x, m) { return x + E.diasMov(m, emp(c), P).dias; }, 0) * s.tot.valorDia; }, 0);
+    cuerpo = '<div class="card"><div class="hd"><h2>Vacaciones pendientes de autorización</h2>' +
+      '<div class="desc">' + codsPend.length + ' colaboradores · haz clic en una fila para abrir su acta</div>' +
+      '<div class="tools"><button class="btn g" data-act="imprimirTodas">Imprimir todas las actas</button>' +
+      '<button class="btn p" data-act="aprobarTodas">Autorizar y numerar todas</button></div></div>' +
+      '<div class="bd flush"><div class="tw" style="max-height:66vh"><table class="zebra"><thead><tr>' +
+      '<th>Colaborador</th><th class="n">Saldo</th><th class="c">Carga</th><th class="n">Bloques</th><th>Rango</th>' +
+      '<th class="n">Días</th><th class="n">Queda</th><th class="n">Valor</th><th class="c">Situación</th><th></th></tr></thead>' +
+      '<tbody>' + (filas || '<tr><td colspan="10"><div class="empty"><b>No hay nada por autorizar</b>Genera el plan anual o registra propuestas para que aparezcan aquí.</div></td></tr>') + '</tbody>' +
+      (filas ? '<tfoot><tr><td colspan="5">Totales</td><td class="n">' + totD + '</td><td></td><td class="n">' + E.money(totV) + '</td><td colspan="2"></td></tr></tfoot>' : '') +
+      '</table></div></div></div>';
+  }
+
+  return '<div class="card no-print"><div class="hd"><h2>Aprobación de vacaciones</h2>' +
+    '<div class="desc">Acta individual con todo el detalle: derechos por período, lo que se autoriza, el efecto en el saldo y las firmas. Lista para imprimir o guardar en PDF.</div>' +
+    '<div class="tools">' +
+    (UI.aprobCod ? '<button class="btn g" data-act="verActa" data-cod="">Ver la lista</button>' +
+      '<button class="btn g" data-act="print">Imprimir el acta</button>' +
+      '<button class="btn p" data-act="aprobarActa" data-cod="' + UI.aprobCod + '">Autorizar y numerar</button>' +
+      '<button class="btn g" data-act="gozadaActa" data-cod="' + UI.aprobCod + '">Marcar como gozadas</button>' : '') +
+    chk('ui:actaDetalle', UI.actaDetalle, 'Detalle completo de períodos') +
+    chk('ui:actaHist', UI.actaHist, 'Incluir goces anteriores') +
+    '</div></div>' +
+    (UI.aprobCod ? '' : '<div class="bd">' + barraFiltro() + '</div>') +
+    '</div>' +
+    (UI.aprobCod ?
+      '<div style="display:grid;grid-template-columns:236px 1fr;gap:16px;align-items:start">' +
+      '<div class="card no-print" style="position:sticky;top:56px"><div class="hd" style="padding:9px 12px"><h2 style="font-size:13px">Colaboradores</h2></div>' +
+      '<div class="bd flush" style="max-height:70vh;overflow:auto">' + (items || '<div class="empty" style="padding:14px;font-size:11.5px">Sin pendientes</div>') + '</div></div>' +
+      '<div>' + cuerpo + '</div></div>'
+      : cuerpo);
+}
+
+/* =====================================================================
+   ENLACE DE DATOS, ACCIONES Y ARRANQUE
+   ===================================================================== */
+var SEQ = 0, KEY = 'fmdj:vacaciones:v3', tmr = null;
+
+function toast(t) { var el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tmr); tmr = setTimeout(function () { el.classList.remove('on'); }, 2600); }
+function marcar(txt) { document.getElementById('stampGuardado').textContent = txt; }
+function saneaParams() {
+  NUM_PAR.forEach(function (k) { if (DB.params[k] === '' || DB.params[k] == null || isNaN(+DB.params[k])) DB.params[k] = SEED.params[k]; });
+  if (!DB.params.divisor) DB.params.divisor = 30;
+  if (!DB.params.areas || !DB.params.areas.length) DB.params.areas = SEED.params.areas.slice();
+  if (DB.params.areas.indexOf('—') < 0) DB.params.areas.push('—');
+}
+function recalc() { saneaParams(); C = E.consolidar(DB, HOY()); }
+
+function renderTabs() {
+  document.getElementById('tabs').innerHTML = TABS.map(function (t, i) {
+    return '<button class="tab" role="tab" data-view="' + t[0] + '" aria-selected="' + (UI.view === t[0]) + '">' +
+      '<span class="tnum">' + String(i + 1).padStart(2, '0') + '</span>' + t[1] + '</button>';
+  }).join('');
+}
+function render() {
+  var a = document.activeElement, fk = (a && a.dataset) ? a.dataset.fk : null;
+  var ss = null; try { ss = (a && a.selectionStart != null) ? a.selectionStart : null; } catch (e) { }
+  recalc(); renderTabs();
+  document.getElementById('view').innerHTML = VIEWS[UI.view]();
+  document.body.classList.toggle('solo-acta', UI.view === 'aprob' && !!UI.aprobCod);
+  var hoy = HOY();
+  document.getElementById('stampFecha').textContent = 'Cálculo al ' + E.dmyc(E.fd(hoy)) + (DB.params.hoyManual ? ' (fecha fijada)' : '');
+  if (fk) {
+    var el = document.querySelector('[data-fk="' + fk + '"]');
+    if (el) { el.focus(); try { if (ss != null && el.setSelectionRange) el.setSelectionRange(ss, ss); } catch (e) { } }
+  }
+}
+function irA(v) { UI.view = v; window.scrollTo(0, 0); render(); }
+
+/* ---------- persistencia (adaptador: window.storage si existe) ---------- */
+function tieneStore() { return typeof window !== 'undefined' && window.storage && typeof window.storage.set === 'function'; }
+async function guardar(silencio) {
+  if (!tieneStore()) { marcar('sin guardado automático — descarga el respaldo'); if (!silencio) toast('Este navegador no expone almacenamiento: descarga el respaldo JSON'); return; }
+  try { await window.storage.set(KEY, JSON.stringify(DB)); marcar('guardado ' + new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })); if (!silencio) toast('Guardado'); }
+  catch (e) { marcar('no se pudo guardar'); if (!silencio) toast('No se pudo guardar: ' + e); }
+}
+async function cargar() {
+  if (!tieneStore()) return null;
+  try { var r = await window.storage.get(KEY); return r && r.value ? JSON.parse(r.value) : null; } catch (e) { return null; }
+}
+function autosave() {
+  UI.dirty = true; marcar('cambios sin guardar');
+  clearTimeout(autosave._t);
+  autosave._t = setTimeout(function () {
+    guardar(true);
+    if (DB.params.nubeAuto && NUBE.modo() !== 'local') sincronizar(false);
+  }, DB.params.nubeAuto ? 2500 : 1200);
+}
+
+
+/* =====================================================================
+   CAPA DE NUBE — Google Sheets a través de Apps Script.
+   Tres modos automáticos:
+     'apps'  → la página la sirve Apps Script (google.script.run, sin CORS)
+     'url'   → la página vive en GitHub Pages y llama al /exec por fetch
+     'local' → sin conexión: solo respaldo JSON
+   ===================================================================== */
+var NUBE = {
+  rev: 0, ultima: '', ocupado: false,
+  modo: function () {
+    if (typeof google !== 'undefined' && google.script && google.script.run) return 'apps';
+    if (DB && DB.params && DB.params.nubeUrl) return 'url';
+    return 'local';
+  },
+  etiqueta: function () {
+    var m = this.modo();
+    return m === 'apps' ? 'Apps Script (servidor propio)' : m === 'url' ? 'Apps Script por enlace' : 'Sin conexión';
+  },
+  llamar: function (accion, datos) {
+    var m = this.modo();
+    if (m === 'apps') return new Promise(function (res, rej) {
+      google.script.run.withSuccessHandler(function (r) { try { res(typeof r === 'string' ? JSON.parse(r) : r); } catch (e) { rej(e); } })
+        .withFailureHandler(function (e) { rej(e); })
+        .api(accion, JSON.stringify(datos || {}));
+    });
+    if (m === 'url') {
+      if (typeof fetch !== 'function') return Promise.reject(new Error('Este navegador es demasiado antiguo para conectarse'));
+      var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+      var reloj = ctl ? setTimeout(function () { ctl.abort(); }, 25000) : null;
+      try {
+        return fetch(DB.params.nubeUrl, {
+          method: 'POST', redirect: 'follow', signal: ctl ? ctl.signal : undefined,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // texto plano: evita el preflight CORS
+          body: JSON.stringify({ accion: accion, token: DB.params.nubeToken || '', datos: datos || {} })
+        }).then(function (r) {
+          if (reloj) clearTimeout(reloj);
+          if (!r.ok) throw new Error('El servidor respondió ' + r.status);
+          return r.json();
+        }).catch(function (e) {
+          if (reloj) clearTimeout(reloj);
+          throw new Error(e && e.name === 'AbortError' ? 'El servidor no respondió en 25 segundos' :
+            (e && e.message === 'Failed to fetch' ? 'No se pudo alcanzar el servidor (revisa el enlace /exec y que el acceso sea «Cualquier persona»)' : (e && e.message) || e));
+        });
+      } catch (e) { if (reloj) clearTimeout(reloj); return Promise.reject(e); }
+    }
+    return Promise.reject(new Error('No hay conexión configurada'));
+  },
+  cargar: function () { return this.llamar('leer', {}); },
+  subir: function (forzar) { return this.llamar('guardar', { db: DB, rev: forzar ? -1 : NUBE.rev }); }
+};
+
+function estadoNube(txt) { NUBE.estadoTxt = txt; marcar(txt); }
+
+/* La configuración de conexión viaja en el enlace, no dentro del archivo:
+   así el HTML publicado en GitHub no contiene ni la dirección ni el token. */
+function leerHash() {
+  try {
+    var m = /(?:^|[#&])c=([^&]+)/.exec(String(location.hash || ''));
+    if (!m) return null;
+    var o = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+    return (o && o.u) ? o : null;
+  } catch (e) { return null; }
+}
+function enlaceAcceso() {
+  var o = { u: DB.params.nubeUrl || '', t: DB.params.nubeToken || '' };
+  return location.origin + location.pathname + '#c=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(o)))));
+}
+
+function sincronizar(forzar) {
+  if (NUBE.modo() === 'local') { toast('Configura primero el enlace de la nube'); return; }
+  if (NUBE.ocupado) return;
+  NUBE.ocupado = true; estadoNube('guardando en la nube…');
+  NUBE.subir(forzar).then(function (r) {
+    NUBE.ocupado = false;
+    if (r && r.ok) {
+      NUBE.rev = r.rev; NUBE.ultima = r.fecha || '';
+      estadoNube('en la nube · v' + r.rev + ' · ' + (r.fecha || ''));
+      if (UI.view === 'datos') render();
+      toast('Guardado en la nube (versión ' + r.rev + ')');
+    } else if (r && r.conflicto) {
+      estadoNube('conflicto de versiones');
+      openDlg('Otra persona guardó cambios',
+        '<p>La nube va en la versión <b>' + r.rev + '</b> y tú partiste de la <b>' + NUBE.rev + '</b>. Alguien más guardó mientras trabajabas.</p>' +
+        '<p style="font-size:12.5px;color:var(--ink2)">Antes de decidir, conviene descargar un respaldo JSON de lo que tienes en pantalla.</p>',
+        '<button class="btn g" data-act="expJson">Descargar mi respaldo</button>' +
+        '<button class="btn g" data-act="bajarNube">Traer lo de la nube</button>' +
+        '<button class="btn d" data-act="forzarNube">Sobrescribir con lo mío</button>');
+    } else { estadoNube('error al guardar'); toast('La nube respondió: ' + ((r && r.error) || 'sin detalle')); }
+  }).catch(function (e) {
+    NUBE.ocupado = false; estadoNube('sin conexión con la nube');
+    toast('No se pudo conectar: ' + (e && e.message ? e.message : e));
+  });
+}
+
+function bajarNube(silencio) {
+  if (NUBE.modo() === 'local') return;
+  estadoNube('leyendo la nube…');
+  NUBE.cargar().then(function (r) {
+    if (r && r.ok && !r.vacio && r.db && r.db.empleados) {
+      DB = r.db; DB.params.vedas = DB.params.vedas || []; DB.movimientos = DB.movimientos || [];
+      DB.consolidado = DB.consolidado || {}; NUBE.rev = r.rev || 0; NUBE.ultima = r.fecha || '';
+      estadoNube('en la nube · v' + NUBE.rev + ' · ' + (r.fecha || ''));
+      render(); if (!silencio) toast('Datos traídos de la nube');
+    } else if (r && r.vacio) {
+      estadoNube('la nube está vacía');
+      if (!silencio) toast('La hoja aún no tiene datos: pulsa «Guardar en la nube»');
+    } else { estadoNube('error al leer'); if (!silencio) toast('La nube respondió: ' + ((r && r.error) || 'sin detalle')); }
+  }).catch(function (e) {
+    estadoNube('sin conexión con la nube');
+    if (!silencio) toast('No se pudo conectar: ' + (e && e.message ? e.message : e));
+  });
+}
+
+/* ---------- utilidades de datos ---------- */
+var NUM_EMP = ['sue', 'base', 'tope'], NUM_MOV = ['dias', 'per'];
+var NUM_PAR = ['docSeq', 'diasBase', 'umbralAnios', 'topeAdic', 'acumMax', 'avisoDias', 'periodosFuturos', 'tramoCorto', 'tramoLargo', 'divisor', 'maxSimultaneos', 'avisoPrevio', 'umbralAlto', 'umbralMedio'];
+function nuevoId() { return 'M' + (Date.now().toString(36)) + (++SEQ); }
+function textoManual(nombre, texto) {
+  openDlg('Contenido de ' + esc(nombre),
+    '<p style="font-size:12px;color:var(--mute)">Selecciona todo el texto y pégalo en un archivo con ese nombre.</p>' +
+    '<textarea rows="15" style="font-family:var(--mono);font-size:11px">' + esc(texto) + '</textarea>');
+}
+function descarga(nombre, texto, tipo) {
+  if (NUBE.modo() === 'apps') {
+    NUBE.llamar('archivo', { nombre: nombre, contenido: texto }).then(function (r) {
+      if (r && r.ok) openDlg('Archivo guardado en Drive',
+        '<p>Se guardó <b>' + esc(nombre) + '</b> en la carpeta <b>' + esc(r.carpeta || 'Respaldos') + '</b> de tu Drive.</p>' +
+        '<p><a href="' + r.url + '" target="_blank" rel="noopener">Abrir el archivo</a></p>');
+      else textoManual(nombre, texto);
+    }).catch(function () { textoManual(nombre, texto); });
+    return;
+  }
+  try {
+    var b = new Blob([texto], { type: (tipo || 'text/plain') + ';charset=utf-8' });
+    var u = URL.createObjectURL(b), a = document.createElement('a');
+    a.href = u; a.download = nombre; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1500);
+    toast('Descargando ' + nombre);
+  } catch (e) { textoManual(nombre, texto); }
+}
+function openDlg(tit, bd, ft) {
+  document.getElementById('dlgTit').innerHTML = tit;
+  document.getElementById('dlgBd').innerHTML = bd;
+  document.getElementById('dlgFt').innerHTML = ft || '<button class="btn g" data-act="cerrarDlg">Cerrar</button>';
+  var d = document.getElementById('dlg');
+  if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
+}
+function cerrarDlg() {
+  var d = document.getElementById('dlg');
+  if (!d.open) return;
+  if (d.close) d.close(); else d.removeAttribute('open');
+}
+
+function setPlanMes(cod, y, mes, dias) {
+  var idx = -1;
+  for (var i = 0; i < DB.movimientos.length; i++) {
+    var m = DB.movimientos[i];
+    if (m.cod !== cod || m.estado !== 'Propuesta' || !m.desde) continue;
+    var d = E.pd(m.desde);
+    if (d.getUTCFullYear() === y && d.getUTCMonth() === mes) { idx = i; break; }
+  }
+  if (idx >= 0) {
+    if (!dias) { DB.movimientos.splice(idx, 1); return; }
+    var mv = DB.movimientos[idx], d0 = E.pd(mv.desde);
+    mv.dias = dias; mv.hasta = E.fd(E.ad(d0, dias - 1)); return;
+  }
+  if (!dias) return;
+  var ini = E.proximoLunes(new Date(Date.UTC(y, mes, 1)));
+  if (ini.getUTCMonth() !== mes) ini = new Date(Date.UTC(y, mes, 1));
+  DB.movimientos.push({
+    id: nuevoId(), cod: cod, seg: 'auto', estado: 'Propuesta', desde: E.fd(ini),
+    hasta: E.fd(E.ad(ini, dias - 1)), dias: dias, per: '', origen: 'plan', obs: 'Programado en la matriz anual'
+  });
+}
+
+/* ---------- enlace bidireccional ---------- */
+function aplicar(el) {
+  var b = el.dataset.b; if (!b) return false;
+  var p = b.split(':'), val = el.type === 'checkbox' ? el.checked : el.value;
+  var esUI = false;
+  if (p[0] === 'emp') {
+    var e = emp(p[1]); if (!e) return false;
+    var f = p[2];
+    if (f === 'cod') {
+      var viejo = e.cod, nuevo = String(val).trim().toUpperCase();
+      if (!nuevo || (nuevo !== viejo && emp(nuevo))) { toast('Código vacío o repetido'); return true; }
+      e.cod = nuevo;
+      if (DB.consolidado[viejo]) { DB.consolidado[nuevo] = DB.consolidado[viejo]; delete DB.consolidado[viejo]; }
+      DB.movimientos.forEach(function (m) { if (m.cod === viejo) m.cod = nuevo; });
+    } else e[f] = NUM_EMP.indexOf(f) >= 0 ? (val === '' ? '' : +val) : val;
+  }
+  else if (p[0] === 'cons') {
+    var v = val === '' ? 0 : +val;
+    DB.consolidado[p[1]] = DB.consolidado[p[1]] || {};
+    if (v) DB.consolidado[p[1]][p[2]] = v; else delete DB.consolidado[p[1]][p[2]];
+  }
+  else if (p[0] === 'mov') {
+    for (var i = 0; i < DB.movimientos.length; i++) if (DB.movimientos[i].id === p[1]) {
+      var m = DB.movimientos[i], f2 = p[2];
+      m[f2] = NUM_MOV.indexOf(f2) >= 0 ? (val === '' ? '' : +val) : val;
+      if (f2 === 'desde' && m.dias && !m.hasta) m.hasta = E.fd(E.ad(E.pd(m.desde), +m.dias - 1));
+      if ((f2 === 'desde' || f2 === 'hasta') && m.dias !== '' && m.dias != null) {
+        var a = E.pd(m.desde), z = E.pd(m.hasta);
+        if (a && z && f2 === 'hasta') m.dias = '';
+      }
+      break;
+    }
+  }
+  else if (p[0] === 'par') { DB.params[p[1]] = NUM_PAR.indexOf(p[1]) >= 0 ? (val === '' ? '' : +val) : val; }
+  else if (p[0] === 'ui') { UI[p[1]] = (p[1] === 'cronoMeses' || p[1] === 'planAnio') ? +val : val; esUI = true; }
+  else if (p[0] === 'pnl') { DB.params.panel = DB.params.panel || {}; DB.params.panel[p[1]] = !!val; }
+  else if (p[0] === 'drf') {
+    if (!UI.draft) return false;
+    UI.draft[p[1]] = (el.type === 'checkbox') ? el.checked : (p[1] === 'activo' ? val === '1' : val);
+    esUI = true;
+  }
+  else if (p[0] === 'nm') { UI['nm' + p[1].charAt(0).toUpperCase() + p[1].slice(1)] = val; esUI = true; }
+  else if (p[0] === 'plan') { setPlanMes(p[1], +UI.planAnio, +p[2], val === '' ? 0 : +val); }
+  else if (p[0] === 'fer') { DB.params.feriados[+p[1]][p[2]] = val; }
+  else if (p[0] === 'firma') { DB.params.firmas[+p[1]][p[2]] = val; }
+  else if (p[0] === 'ved') { DB.params.vedas[+p[1]][p[2]] = val; }
+  else if (p[0] === 'area') {
+    var ant = DB.params.areas[+p[1]]; DB.params.areas[+p[1]] = val;
+    DB.empleados.forEach(function (e2) { if ((e2.area || '—') === ant) e2.area = val; });
+  }
+  if (!esUI) autosave();
+  return true;
+}
+
+/* ---------- exportaciones ---------- */
+function csvEmpleados() {
+  var P = DB.params, r = [['Código', 'Apellidos y nombres', 'Cédula', 'Cargo', 'Área', 'Fecha de ingreso', 'Sueldo', 'Valor día', 'Años cumplidos', 'Período en curso', 'Días del período', 'Devenga el', 'Pend. ley', 'Pend. adic.', 'Pendiente total', 'Pasivo', 'Art. 75', 'Activo', 'Observaciones']];
+  DB.empleados.forEach(function (e) {
+    var s = C.emp[e.cod], t = s ? s.tot : null, en = t && t.enCurso ? t.enCurso.p : null;
+    r.push([e.cod, e.nom, e.ci, e.cargo, e.area, e.ing, e.sue, t ? E.r2(t.valorDia) : '', t ? t.anios : '', en ? en.n : '', en ? en.total : '', en ? E.fd(en.hasta) : '',
+    t ? t.pendLey : '', t ? t.pendAdic : '', t ? t.pend : '', t ? t.pasivo : '', t ? t.alerta75 : '', e.activo === false ? 'No' : 'Sí', e.obs]);
+  });
+  descarga('FMDJ_colaboradores.csv', E.csv(r), 'text/csv');
+}
+function csvDerechos() {
+  var r = [['Código', 'Colaborador', 'Período', 'Desde', 'Hasta', 'Exigible', 'Estado', 'Días ley', 'Días adic.', 'Total', 'Consolidado ERP', 'Ley gozados', 'Ley pendientes', 'Estado 15 días', 'Adic. gozados', 'Adic. pagados', 'Adic. pendientes', 'Pendiente período', 'Vence', 'Riesgo', 'Valor pendiente']];
+  DB.empleados.forEach(function (e) {
+    var s = C.emp[e.cod]; if (!s) return;
+    s.rows.forEach(function (x) {
+      r.push([e.cod, e.nom, x.p.n, E.fd(x.p.desde), E.fd(x.p.hasta), E.fd(x.p.exigible), x.p.estado, x.p.ley, x.p.adic, x.p.total, x.consol || 0,
+      x.gLey, x.p.cerrado ? x.leyPend : '', x.estadoLey, x.gAdic, x.pAdic, x.p.cerrado ? x.adicPend : '', x.p.cerrado ? x.pend : '', E.fd(x.p.vence), x.riesgo, E.r2(x.pend * s.tot.valorDia)]);
+    });
+  });
+  descarga('FMDJ_derechos_por_periodo.csv', E.csv(r), 'text/csv');
+}
+function csvMovs() {
+  var r = [['Código', 'Colaborador', 'Segmento', 'Situación', 'Desde', 'Hasta', 'Días', 'Calendario', 'Hábiles', 'Período forzado', 'Imputación', 'Costo', 'Observación']];
+  DB.movimientos.forEach(function (m) {
+    var e = emp(m.cod); if (!e) return; var s = C.emp[m.cod], d = s ? s.det[m.id] : null, dm = E.diasMov(m, e, DB.params);
+    r.push([m.cod, e.nom, m.seg, m.estado, m.desde, m.hasta, dm.dias, dm.cal, dm.hab, m.per,
+    d && d.imp ? d.imp.map(function (i) { return 'P' + i.n + ' ' + i.seg + ' ' + i.dias; }).join(' | ') : '', E.r2(dm.dias * E.valorDia(e, DB.params)), m.obs]);
+  });
+  descarga('FMDJ_movimientos.csv', E.csv(r), 'text/csv');
+}
+function csvPlan() {
+  var y = +UI.planAnio, r = [['Código', 'Colaborador', 'Área', 'Pend. ley', 'Pend. adic.'].concat(E.MESESL).concat(['Programado', 'Saldo proyectado', 'Costo del plan'])];
+  DB.empleados.filter(function (e) { return e.ing && e.activo !== false; }).forEach(function (e) {
+    var s = C.emp[e.cod], fila = [e.cod, e.nom, e.area, s.tot.pendLey, s.tot.pendAdic], tot = 0;
+    for (var mes = 0; mes < 12; mes++) {
+      var d = 0; DB.movimientos.forEach(function (m) { if (m.cod === e.cod && m.estado !== 'Pagada') d += diasEnMes(m, e, y, mes); });
+      fila.push(d || ''); tot += d;
+    }
+    fila.push(tot, s.tot.proyPend, E.r2(tot * s.tot.valorDia)); r.push(fila);
+  });
+  descarga('FMDJ_plan_' + y + '.csv', E.csv(r), 'text/csv');
+}
+function csvCostos() {
+  var P = DB.params, r = [['Código', 'Colaborador', 'Área', 'Sueldo', 'Valor día', 'Pend. ley', 'Pend. adic.', 'Días pendientes', 'Pasivo', 'Provisión mensual', 'Días propuestos', 'Costo del plan', 'Días pagados', 'Valor pagado', 'Pasivo tras el plan']];
+  DB.empleados.filter(function (e) { return e.activo !== false; }).forEach(function (e) {
+    var s = C.emp[e.cod]; if (!s) return; var vd = s.tot.valorDia, pl = 0, pg = 0;
+    DB.movimientos.forEach(function (m) { if (m.cod !== e.cod) return; var d = E.diasMov(m, e, P).dias; if (m.estado === 'Propuesta') pl += d; if (m.estado === 'Pagada') pg += d; });
+    r.push([e.cod, e.nom, e.area, e.sue, E.r2(vd), s.tot.pendLey, s.tot.pendAdic, s.tot.pend, s.tot.pasivo, E.r2((+e.sue || 0) / 24), pl, E.r2(pl * vd), pg, E.r2(pg * vd), s.tot.pasivoProy]);
+  });
+  descarga('FMDJ_costos.csv', E.csv(r), 'text/csv');
+}
+
+/* ---------- ficha individual ---------- */
+function ficha(cod) {
+  var e = emp(cod), s = C.emp[cod], P = DB.params;
+  if (!e) return;
+  if (!e.ing) { openDlg(esc(e.nom), '<div class="empty"><b>Falta la fecha de ingreso</b>Sin ese dato no se pueden generar los períodos de servicio.</div>'); return; }
+  var rows = s.rows.filter(function (r) { return r.p.cerrado || r.p.estado === 'En curso'; }).map(function (r) {
+    return '<tr><td class="n">' + r.p.n + '</td><td>' + E.dmy(E.fd(r.p.desde)) + ' – ' + E.dmy(E.fd(r.p.hasta)) + '</td>' +
+      '<td class="n">' + r.p.ley + '+' + r.p.adic + '</td><td class="n">' + (r.gLey + r.gAdic) + '</td><td class="n">' + (r.pAdic || '') + '</td>' +
+      '<td class="n"><b>' + (r.p.cerrado ? r.pend : '—') + '</b></td><td class="c">' + pillLey(r.estadoLey, r) + '</td><td class="c">' + pillRiesgo(r.riesgo) + '</td></tr>';
+  }).join('');
+  var movs = s.movs.map(function (m) {
+    var dm = E.diasMov(m, e, P);
+    return '<tr><td>' + E.dmy(m.desde) + ' – ' + E.dmy(m.hasta) + '</td><td class="n">' + dm.dias + '</td><td>' + esc(m.seg) + '</td><td>' + esc(m.estado) + '</td><td>' + esc(m.obs || '') + '</td></tr>';
+  }).join('');
+  openDlg('<span style="font-family:var(--serif)">' + esc(e.nom) + '</span> <span class="cod">' + e.cod + '</span>',
+    '<div class="grid g3" style="margin-bottom:12px">' +
+    kpi('Antigüedad', s.tot.anios + ' años', 'ingreso ' + E.dmy(e.ing), 'ok') +
+    kpi('Pendiente', s.tot.pend + ' días', s.tot.pendLey + ' de ley · ' + s.tot.pendAdic + ' adicionales', 'ley') +
+    kpi('Valor del saldo', E.money(s.tot.pasivo), 'valor día ' + E.money(s.tot.valorDia), 'cash') +
+    '</div>' +
+    '<div class="eyebrow" style="margin-bottom:4px">Cinta de períodos</div>' + ribbon(s, true) +
+    '<div style="font-size:11px;color:var(--mute);margin:4px 0 14px">' + esc(e.cargo || 'sin cargo registrado') + ' · ' + esc(e.area || '—') +
+    (s.tot.enCurso ? ' · devenga ' + s.tot.enCurso.p.total + ' días el ' + E.dmy(E.fd(s.tot.enCurso.p.exigible)) : '') + '</div>' +
+    '<table><thead><tr><th class="n">N.º</th><th>Año de servicio</th><th class="n">Derecho</th><th class="n">Gozados</th><th class="n">Pagados</th><th class="n">Pend.</th><th class="c">15 de ley</th><th class="c">Art. 75</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    (movs ? '<div class="eyebrow" style="margin:14px 0 4px">Movimientos registrados</div><table><thead><tr><th>Fechas</th><th class="n">Días</th><th>Segmento</th><th>Situación</th><th>Observación</th></tr></thead><tbody>' + movs + '</tbody></table>' : ''),
+    '<button class="btn g" data-act="print">Imprimir</button><button class="btn g" data-act="editEmp" data-cod="' + e.cod + '">Editar datos</button><button class="btn" data-act="cerrarDlg">Cerrar</button>');
+}
+
+
+/* ---------- formulario completo en ventana ---------- */
+function nuevoDraft(cod) {
+  var e = cod ? emp(cod) : null;
+  if (e) return {
+    modo: 'editar', ref: e.cod, cod: e.cod, nom: e.nom, ci: e.ci || '', cargo: e.cargo || '',
+    area: e.area || '—', areaNueva: '', ing: e.ing || '', sue: e.sue || '', activo: e.activo !== false,
+    base: e.base, tope: e.tope, sinAdic: !!e.sinAdic, conteo: e.conteo || '', obs: e.obs || '', gozados: ''
+  };
+  return {
+    modo: 'nuevo', ref: '', cod: '', nom: '', ci: '', cargo: '', area: '—', areaNueva: '', ing: '', sue: '',
+    activo: true, base: '', tope: '', sinAdic: false, conteo: '', obs: '', gozados: ''
+  };
+}
+function campoDlg(lab, b, val, t, ayuda, extra) {
+  return '<label class="f"><span>' + lab + '</span>' + inp(b, val, t || 'text', extra || '') +
+    (ayuda ? '<span style="font-size:11px;color:var(--mute);text-transform:none;letter-spacing:0;font-weight:400;display:block;margin-top:2px">' + ayuda + '</span>' : '') + '</label>';
+}
+function dlgEmp(cod) {
+  UI.draft = nuevoDraft(cod);
+  var d = UI.draft, ed = d.modo === 'editar';
+  var bd =
+    '<div id="drfErr"></div>' +
+    '<div class="eyebrow" style="margin-bottom:6px">Identificación</div>' +
+    '<div class="fgrid">' +
+    campoDlg('Apellidos y nombres *', 'drf:nom', d.nom, 'text', 'Como consta en el rol de pagos.') +
+    campoDlg('Código *', 'drf:cod', d.cod, 'text', 'Tres letras del apellido y secuencial, p. ej. RAM016.') +
+    campoDlg('Cédula', 'drf:ci', d.ci) +
+    '</div>' +
+    '<div class="fgrid">' +
+    campoDlg('Cargo', 'drf:cargo', d.cargo) +
+    '<label class="f"><span>Área</span>' + selc('drf:area', d.area, DB.params.areas) + '</label>' +
+    campoDlg('Área nueva', 'drf:areaNueva', d.areaNueva, 'text', 'Si escribes aquí, se crea el área y se ignora la lista.') +
+    '</div>' +
+    '<hr><div class="eyebrow" style="margin-bottom:6px">Vinculación y remuneración</div>' +
+    '<div class="fgrid">' +
+    campoDlg('Fecha de ingreso', 'drf:ing', d.ing, 'date', 'De aquí nacen todos los períodos y los días de ley.') +
+    campoDlg('Sueldo', 'drf:sue', d.sue, 'number', 'Base para valorar el día de vacación.', 'step="0.01" min="0" max="99999.99"') +
+    '<label class="f"><span>Situación</span>' + selc('drf:activo', d.activo ? '1' : '', [['1', 'Activo en nómina'], ['', 'Inactivo']]) + '</label>' +
+    '</div>' +
+    (ed ? '' : campoDlg('Días ya gozados antes de este control', 'drf:gozados', d.gozados, 'number',
+      'Opcional. Se reparten al consolidado desde el período más antiguo. Déjalo vacío si no tiene historial.', 'min="0" step="0.5"')) +
+    '<div class="prev" id="drfPrev"></div>' +
+    '<details class="acc" style="margin-top:12px"><summary>Reglas propias y observaciones</summary><div>' +
+    '<div class="fgrid">' +
+    '<label class="f"><span>Conteo de días</span>' + selc('drf:conteo', d.conteo, [['', 'Usar el parámetro global'], ['calendario', 'Días calendario'], ['habiles', 'Solo días hábiles']]) + '</label>' +
+    campoDlg('Días base propios', 'drf:base', d.base, 'number', 'Vacío = ' + DB.params.diasBase + '. Usa 18 o 20 en los casos de menores de edad del Art. 69.', 'min="0"') +
+    campoDlg('Tope de adicionales propio', 'drf:tope', d.tope, 'number', 'Vacío = ' + DB.params.topeAdic + '. Súbelo si hay ampliación pactada.', 'min="0"') +
+    '</div>' +
+    chk('drf:sinAdic', d.sinAdic, 'No aplicar días adicionales por antigüedad') +
+    '<div style="margin-top:9px">' + campoDlg('Observaciones', 'drf:obs', d.obs) + '</div>' +
+    '</div></details>';
+  openDlg((ed ? 'Editar ' : 'Agregar colaborador') + (ed ? '<span class="cod"> ' + esc(d.ref) + '</span>' : ''), bd,
+    '<button class="btn g" data-act="cerrarDlg">Cancelar</button>' +
+    (ed ? '' : '<button class="btn g" data-act="guardarDraftOtro">Guardar y agregar otro</button>') +
+    '<button class="btn p" data-act="guardarDraft">' + (ed ? 'Guardar cambios' : 'Guardar colaborador') + '</button>');
+  previewDraft();
+}
+function previewDraft() {
+  var d = UI.draft, el = document.getElementById('drfPrev');
+  if (!d || !el) return;
+  if (!d.ing || !E.pd(d.ing)) {
+    el.innerHTML = '<div style="font-size:12px;color:var(--mute)">Escribe la fecha de ingreso y aquí aparecerá el cálculo: años cumplidos, período en curso y días que le corresponden.</div>';
+    return;
+  }
+  var tmp = { cod: '__tmp', nom: d.nom, ing: d.ing, sue: +d.sue || 0, base: d.base, tope: d.tope, sinAdic: d.sinAdic, conteo: d.conteo, activo: true };
+  var hoy = HOY(), pers = E.periodos(tmp, DB.params, hoy);
+  var cerr = pers.filter(function (p) { return p.cerrado; });
+  var enc = pers.filter(function (p) { return p.estado === 'En curso'; })[0];
+  var dev = cerr.reduce(function (a, p) { return a + p.total; }, 0);
+  var goz = Math.max(0, Math.min(dev, +d.gozados || 0));
+  var pend = dev - goz, vd = E.valorDia({ sue: +d.sue || 0 }, DB.params);
+  var ult = cerr.length ? cerr[cerr.length - 1] : null;
+  el.innerHTML = '<div class="st">' +
+    '<div><span>Años cumplidos</span><b>' + E.aniosCumplidos(E.pd(d.ing), hoy) + '</b></div>' +
+    '<div><span>Períodos devengados</span><b>' + cerr.length + '</b></div>' +
+    '<div><span>Días devengados</span><b>' + dev + '</b></div>' +
+    '<div><span>Pendiente resultante</span><b style="color:' + (pend ? 'var(--risk)' : 'var(--ok)') + '">' + pend + '</b></div>' +
+    '<div><span>Valor del saldo</span><b>' + E.money(pend * vd) + '</b></div>' +
+    '</div>' +
+    '<div style="font-size:11.5px;color:var(--ink2);margin-top:8px;border-top:1px solid var(--line2);padding-top:7px">' +
+    (ult ? 'Último período cumplido: el <b>N.º ' + ult.n + '</b> (' + E.dmy(E.fd(ult.desde)) + ' – ' + E.dmy(E.fd(ult.hasta)) + ') con <b>' + ult.ley + ' días de ley' + (ult.adic ? ' + ' + ult.adic + ' adicionales' : '') + '</b>. ' : 'Aún no cumple el primer año de servicio. ') +
+    (enc ? 'El período <b>N.º ' + enc.n + '</b> se devenga el <b>' + E.dmy(E.fd(enc.hasta)) + '</b> y otorgará <b>' + enc.total + ' días</b>.' : '') +
+    '</div>';
+}
+function distribuirConsolidado(cod, dias) {
+  var e = emp(cod); if (!e || !e.ing) return 0;
+  var pers = E.periodos(e, DB.params, HOY()).filter(function (p) { return p.cerrado; });
+  var rest = dias; DB.consolidado[cod] = {};
+  for (var i = 0; i < pers.length && rest > 0; i++) {
+    var t = Math.min(pers[i].total, rest);
+    DB.consolidado[cod][pers[i].n] = t; rest -= t;
+  }
+  return rest;
+}
+function guardarDraft(seguir) {
+  var d = UI.draft; if (!d) return;
+  var err = [], cod = String(d.cod || '').trim().toUpperCase();
+  if (!cod) err.push('El código es obligatorio.');
+  if (!String(d.nom || '').trim()) err.push('Los apellidos y nombres son obligatorios.');
+  var otro = emp(cod);
+  if (otro && otro.cod !== d.ref) err.push('El código ' + cod + ' ya lo usa ' + otro.nom + '.');
+  if (d.ing && !E.pd(d.ing)) err.push('La fecha de ingreso no es una fecha válida.');
+  if (d.ing && E.pd(d.ing) && E.pd(d.ing) > HOY()) err.push('La fecha de ingreso es posterior a la fecha de cálculo.');
+  var eb = document.getElementById('drfErr');
+  if (err.length) { if (eb) eb.innerHTML = err.map(function (x) { return '<div class="alert r">' + esc(x) + '</div>'; }).join(''); return; }
+  var area = String(d.areaNueva || '').trim() || d.area || '—';
+  if (DB.params.areas.indexOf(area) < 0) DB.params.areas.push(area);
+  var obj = {
+    cod: cod, nom: String(d.nom).trim(), ci: String(d.ci || '').trim(), cargo: String(d.cargo || '').trim(),
+    area: area, ing: d.ing || '', sue: +d.sue || 0, activo: !!d.activo,
+    base: d.base === '' || d.base == null ? '' : +d.base, tope: d.tope === '' || d.tope == null ? '' : +d.tope,
+    sinAdic: !!d.sinAdic, conteo: d.conteo || '', obs: d.obs || ''
+  };
+  var sobra = 0;
+  if (d.modo === 'editar') {
+    var e = emp(d.ref);
+    if (cod !== d.ref) {
+      if (DB.consolidado[d.ref]) { DB.consolidado[cod] = DB.consolidado[d.ref]; delete DB.consolidado[d.ref]; }
+      DB.movimientos.forEach(function (m) { if (m.cod === d.ref) m.cod = cod; });
+      if (UI.sel[d.ref]) { delete UI.sel[d.ref]; UI.sel[cod] = true; }
+    }
+    Object.keys(obj).forEach(function (k) { e[k] = obj[k]; });
+  } else {
+    DB.empleados.push(obj);
+    DB.empleados.sort(function (x, y) { return String(x.nom).localeCompare(String(y.nom), 'es'); });
+    if (+d.gozados > 0) sobra = distribuirConsolidado(cod, +d.gozados);
+  }
+  autosave();
+  if (seguir) { dlgEmp(null); render(); }
+  else { cerrarDlg(); UI.view = 'equipo'; render(); }
+  toast(d.modo === 'editar' ? 'Datos actualizados' : ('Colaborador registrado' + (sobra > 0 ? ' — sobraron ' + sobra + ' días gozados sin período al que imputarlos' : '')));
+}
+
+/* ---------- acciones ---------- */
+var ACC = {
+  addEmp: function () { dlgEmp(null); },
+  editEmp: function (d) { dlgEmp(d.cod); },
+  guardarDraft: function () { guardarDraft(false); },
+  guardarDraftOtro: function () { guardarDraft(true); },
+  selUno: function (d) { if (UI.sel[d.cod]) delete UI.sel[d.cod]; else UI.sel[d.cod] = true; render(); },
+  selTodos: function () {
+    var l = filtrados(), todos = l.length > 0 && l.every(function (e) { return UI.sel[e.cod]; });
+    l.forEach(function (e) { if (todos) delete UI.sel[e.cod]; else UI.sel[e.cod] = true; });
+    render();
+  },
+  selNada: function () { UI.sel = {}; render(); },
+  onSel: function () {
+    var n = 0; DB.empleados.forEach(function (e) { if (UI.sel[e.cod]) { e.activo = true; n++; } });
+    autosave(); render(); toast(n + ' reactivados');
+  },
+  offSel: function () {
+    var n = 0; DB.empleados.forEach(function (e) { if (UI.sel[e.cod]) { e.activo = false; n++; } });
+    UI.sel = {}; autosave(); render(); toast(n + ' marcados como inactivos');
+  },
+  delSel: function () {
+    var sel = DB.empleados.filter(function (e) { return UI.sel[e.cod]; });
+    if (!sel.length) return;
+    var dias = sel.reduce(function (a, e) { return a + (C.emp[e.cod] ? C.emp[e.cod].tot.pend : 0); }, 0);
+    var pas = sel.reduce(function (a, e) { return a + (C.emp[e.cod] ? C.emp[e.cod].tot.pasivo : 0); }, 0);
+    var movs = DB.movimientos.filter(function (m) { return UI.sel[m.cod]; }).length;
+    openDlg('Eliminar ' + sel.length + ' colaboradores',
+      '<div class="alert w">Se borrarán también <b>' + movs + ' movimientos</b> y el consolidado de cada uno. Arrastran <b>' + dias + ' días pendientes</b> valorados en <b>' + E.money(pas) + '</b>.</div>' +
+      '<div style="max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:var(--r)"><table><tbody>' +
+      sel.map(function (e) { return '<tr><td>' + esc(e.nom) + '</td><td class="cod">' + e.cod + '</td><td class="n">' + (C.emp[e.cod] ? C.emp[e.cod].tot.pend : 0) + ' d</td></tr>'; }).join('') +
+      '</tbody></table></div>' +
+      '<p class="note" style="margin-top:10px">Si salieron de la Fundación, <b>marcarlos como inactivos</b> es mejor: quedan fuera de los totales y del cronograma, pero se conserva el histórico para la liquidación.</p>',
+      '<button class="btn g" data-act="cerrarDlg">Cancelar</button><button class="btn g" data-act="offSelDlg">Marcar como inactivos</button><button class="btn d" data-act="delSelOk">Eliminar los ' + sel.length + '</button>');
+  },
+  offSelDlg: function () { cerrarDlg(); ACC.offSel(); },
+  delSelOk: function () {
+    var n = 0;
+    DB.empleados = DB.empleados.filter(function (e) { if (UI.sel[e.cod]) { n++; return false; } return true; });
+    DB.movimientos = DB.movimientos.filter(function (m) { return !UI.sel[m.cod]; });
+    Object.keys(UI.sel).forEach(function (c) { delete DB.consolidado[c]; });
+    UI.sel = {}; cerrarDlg(); autosave(); render(); toast(n + ' colaboradores eliminados');
+  },
+  delEmp: function (d) {
+    var e = emp(d.cod); if (!e) return;
+    openDlg('Eliminar colaborador', '<p>Se eliminará <b>' + esc(e.nom) + '</b> junto con su consolidado y sus movimientos. Esta acción no se puede deshacer, pero puedes recuperar todo desde un respaldo JSON.</p>',
+      '<button class="btn g" data-act="cerrarDlg">Cancelar</button><button class="btn d" data-act="delEmpOk" data-cod="' + d.cod + '">Eliminar definitivamente</button>');
+  },
+  delEmpOk: function (d) {
+    DB.empleados = DB.empleados.filter(function (e) { return e.cod !== d.cod; });
+    DB.movimientos = DB.movimientos.filter(function (m) { return m.cod !== d.cod; });
+    delete DB.consolidado[d.cod]; cerrarDlg(); autosave(); render(); toast('Colaborador eliminado');
+  },
+  verEmp: function (d) { ficha(d.cod); },
+  addMov: function () {
+    var cod = UI.nmCod, e = emp(cod);
+    if (!e) { toast('Elige el colaborador'); return; }
+    if (!UI.nmDesde) { toast('Falta la fecha de inicio'); return; }
+    var dias = UI.nmDias ? +UI.nmDias : 0;
+    var desde = UI.nmDesde, hasta = UI.nmHasta || (dias ? E.fd(E.ad(E.pd(desde), dias - 1)) : desde);
+    DB.movimientos.push({
+      id: nuevoId(), cod: cod, seg: UI.nmSeg || 'auto', estado: UI.nmEstado || 'Gozada',
+      desde: desde, hasta: hasta, dias: UI.nmDias ? +UI.nmDias : '', per: UI.nmPer ? +UI.nmPer : '', origen: 'manual', obs: UI.nmObs || ''
+    });
+    UI.nmDesde = ''; UI.nmHasta = ''; UI.nmDias = ''; UI.nmObs = ''; UI.nmPer = '';
+    autosave(); render(); toast('Movimiento registrado');
+  },
+  delMov: function (d) { DB.movimientos = DB.movimientos.filter(function (m) { return m.id !== d.id; }); autosave(); render(); },
+  dupMov: function (d) {
+    var m = DB.movimientos.filter(function (x) { return x.id === d.id; })[0]; if (!m) return;
+    var n = clone(m); n.id = nuevoId(); n.obs = (n.obs || '') + ' (copia)'; DB.movimientos.push(n); autosave(); render();
+  },
+  editMov: function (d) { UI.movFiltro = ''; UI.movEstado = ''; irA('movs'); setTimeout(function () { var el = document.querySelector('[data-fk="mov:' + d.id + ':desde"]'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } }, 60); },
+  nuevoMov: function (d) {
+    UI.nmCod = d.cod; UI.nmPer = d.per; UI.nmSeg = d.seg; UI.nmEstado = 'Gozada';
+    var s = C.emp[d.cod], r = s.rows.filter(function (x) { return x.p.n === +d.per; })[0];
+    UI.nmDias = r ? (d.seg === 'ley' ? r.leyPend : r.adicPend) : '';
+    irA('movs'); toast('Formulario preparado: indica las fechas y registra');
+  },
+  aprobarProp: function () {
+    var n = 0; DB.movimientos.forEach(function (m) { if (m.estado === 'Propuesta') { m.estado = 'Aprobada'; n++; } });
+    autosave(); render(); toast(n + ' propuestas pasaron a aprobadas');
+  },
+  limpiarProp: function () {
+    var n = DB.movimientos.length; DB.movimientos = DB.movimientos.filter(function (m) { return m.estado !== 'Propuesta'; });
+    autosave(); render(); toast((n - DB.movimientos.length) + ' propuestas eliminadas');
+  },
+  genplan: function () {
+    DB.movimientos = DB.movimientos.filter(function (m) { return m.estado !== 'Propuesta' || m.origen === 'plan'; });
+    var nuevos = E.generarPlan(DB, HOY(), {});
+    nuevos.forEach(function (m) { m.id = nuevoId(); });
+    DB.movimientos = DB.movimientos.concat(nuevos);
+    autosave();
+    if (UI.view === 'panel') irA('plan'); else render();
+    toast(nuevos.length + ' propuestas generadas — revísalas y ajústalas');
+  },
+  irplan: function () { irA('plan'); },
+  irDatos: function () { irA('datos'); },
+  verActa: function (d) { UI.aprobCod = d.cod || ''; UI.actaExc = []; window.scrollTo(0, 0); render(); },
+  togActa: function (d) {
+    var i = UI.actaExc.indexOf(d.id);
+    if (i >= 0) UI.actaExc.splice(i, 1); else UI.actaExc.push(d.id);
+    render();
+  },
+  aprobarActa: function (d) {
+    var e = emp(d.cod); if (!e) return;
+    var ms = DB.movimientos.filter(function (m) {
+      return m.cod === d.cod && (m.estado === 'Propuesta' || m.estado === 'Aprobada') && incluido(m.id);
+    });
+    if (!ms.length) { toast('No hay movimientos incluidos en el acta'); return; }
+    var num = numeroDoc(ms[0]);
+    if (!ms[0].doc) DB.params.docSeq = (+DB.params.docSeq || 0) + 1;
+    var firmaAut = (DB.params.firmas || []).filter(function (f) { return /autoriza/i.test(f.rol || ''); })[0];
+    ms.forEach(function (m) {
+      m.estado = 'Aprobada'; m.doc = num;
+      m.aprobFecha = E.fd(HOY());
+      m.aprobPor = (firmaAut && firmaAut.nombre) || '';
+    });
+    autosave(); render();
+    toast('Acta ' + num + ' autorizada · ' + ms.length + ' bloques aprobados');
+  },
+  gozadaActa: function (d) {
+    var n = 0;
+    DB.movimientos.forEach(function (m) {
+      if (m.cod === d.cod && m.estado === 'Aprobada' && incluido(m.id)) { m.estado = 'Gozada'; n++; }
+    });
+    autosave(); render(); toast(n + ' bloques marcados como gozados');
+  },
+  aprobarTodas: function () {
+    var cods = {};
+    DB.movimientos.forEach(function (m) { if (m.estado === 'Propuesta' || m.estado === 'Aprobada') cods[m.cod] = true; });
+    var lista = Object.keys(cods).filter(function (c) { return !!emp(c); });
+    openDlg('Autorizar todas las actas',
+      '<p>Se numerarán y aprobarán las vacaciones pendientes de <b>' + lista.length + ' colaboradores</b>. Cada uno recibe su propio número de documento correlativo.</p>' +
+      '<p style="font-size:12.5px;color:var(--ink2)">Recuerda que el Art. 73 pide notificar la programación con ' + DB.params.avisoPrevio + ' días de anticipación.</p>',
+      '<button class="btn g" data-act="cerrarDlg">Cancelar</button><button class="btn p" data-act="aprobarTodasOk">Autorizar las ' + lista.length + '</button>');
+  },
+  aprobarTodasOk: function () {
+    var cods = {}, n = 0;
+    DB.movimientos.forEach(function (m) { if (m.estado === 'Propuesta' || m.estado === 'Aprobada') cods[m.cod] = true; });
+    Object.keys(cods).forEach(function (c) {
+      if (!emp(c)) return;
+      var guardado = UI.actaExc; UI.actaExc = [];
+      ACC.aprobarActa({ cod: c }); n++;
+      UI.actaExc = guardado;
+    });
+    cerrarDlg(); render(); toast(n + ' actas autorizadas y numeradas');
+  },
+  imprimirTodas: function () {
+    var cods = {};
+    DB.movimientos.forEach(function (m) { if (m.estado === 'Propuesta' || m.estado === 'Aprobada') cods[m.cod] = true; });
+    var guardado = UI.actaExc; UI.actaExc = [];
+    var html = Object.keys(cods).filter(function (c) { return !!emp(c); }).map(function (c) {
+      var e = emp(c);
+      return acta(e, DB.movimientos.filter(function (m) { return m.cod === c && (m.estado === 'Propuesta' || m.estado === 'Aprobada'); }));
+    }).join('');
+    UI.actaExc = guardado;
+    if (!html) { toast('No hay actas por imprimir'); return; }
+    document.getElementById('view').innerHTML = html;
+    document.body.classList.add('solo-acta');
+    setTimeout(function () { window.print(); setTimeout(function () { render(); }, 400); }, 120);
+  },
+  addFirma: function () {
+    DB.params.firmas = DB.params.firmas || [];
+    DB.params.firmas.push({ rol: 'Nuevo rol', nombre: '', cargo: '' });
+    autosave(); render();
+  },
+  delFirma: function (d) { DB.params.firmas.splice(+d.i, 1); autosave(); render(); },
+  filtArea: function (d) { UI.area = d.k || ''; render(); },
+  filtCarga: function (d) { UI.carga = (UI.carga === d.k) ? '' : (d.k || ''); render(); },
+  limpiarFiltros: function () { UI.q = ''; UI.area = ''; UI.carga = ''; render(); },
+  mPanel: function (d) { UI.panelMetrica = d.k; render(); },
+  bPanel: function (d) { UI.panelBase = d.k; render(); },
+  csvArea: function () {
+    var vis = filtrados().filter(function (e) { return e.activo !== false; });
+    var r = [[UI.panelGrupo === 'cargo' ? 'Cargo' : 'Área', 'Personas', 'Días de ley', 'Días adicionales', 'Pendiente', 'Días por persona', 'Carga alta', 'Días en riesgo', 'Pasivo']];
+    agrupar(vis, UI.panelGrupo).sort(function (a, b) { return (b.ley + b.adic) - (a.ley + a.adic); }).forEach(function (g) {
+      r.push([g.k, g.n, g.ley, g.adic, g.ley + g.adic, E.r2((g.ley + g.adic) / g.n), g.alto, g.riesgo, E.r2(g.pasLey + g.pasAdic)]);
+    });
+    descarga('FMDJ_carga_por_' + UI.panelGrupo + '.csv', E.csv(r), 'text/csv');
+  },
+  addFer: function () { DB.params.feriados.push({ f: '', n: 'Nuevo feriado' }); autosave(); render(); },
+  delFer: function (d) { DB.params.feriados.splice(+d.i, 1); autosave(); render(); },
+  addVeda: function () { DB.params.vedas = DB.params.vedas || []; DB.params.vedas.push({ desde: '', hasta: '', n: 'Motivo' }); autosave(); render(); },
+  delVeda: function (d) { DB.params.vedas.splice(+d.i, 1); autosave(); render(); },
+  addArea: function () { DB.params.areas.push('Área nueva'); autosave(); render(); },
+  delArea: function (d) { DB.params.areas.splice(+d.i, 1); autosave(); render(); },
+  csvEmp: csvEmpleados, csvDer: csvDerechos, csvMov: csvMovs, csvPlan: csvPlan, csvCostos: csvCostos,
+  expJson: function () { descarga('FMDJ_vacaciones_' + E.fd(HOY()) + '.json', JSON.stringify(DB, null, 1), 'application/json'); },
+  impJson: function () {
+    openDlg('Cargar respaldo', '<p style="font-size:12.5px">Pega el contenido del archivo JSON o selecciónalo desde el disco. Se reemplazan todos los datos actuales.</p>' +
+      '<input type="file" accept=".json,application/json" id="fJson" style="margin-bottom:9px">' +
+      '<textarea id="tJson" rows="9" placeholder="{ &quot;v&quot;: 3, ... }" style="font-family:var(--mono);font-size:11px"></textarea>',
+      '<button class="btn g" data-act="cerrarDlg">Cancelar</button><button class="btn p" data-act="impJsonOk">Cargar</button>');
+    setTimeout(function () {
+      var f = document.getElementById('fJson');
+      if (f) f.addEventListener('change', function () {
+        var file = f.files && f.files[0]; if (!file) return;
+        var rd = new FileReader(); rd.onload = function () { document.getElementById('tJson').value = rd.result; }; rd.readAsText(file);
+      });
+    }, 30);
+  },
+  impJsonOk: function () {
+    var t = document.getElementById('tJson').value;
+    try {
+      var o = JSON.parse(t);
+      if (!o.empleados || !o.params) throw new Error('El archivo no tiene la estructura esperada');
+      DB = o; DB.params.vedas = DB.params.vedas || []; DB.movimientos = DB.movimientos || []; DB.consolidado = DB.consolidado || {};
+      cerrarDlg(); guardar(true); render(); toast('Respaldo cargado');
+    } catch (e) { toast('No se pudo leer: ' + e.message); }
+  },
+  guardar: function () { guardar(); },
+  subirNube: function () { sincronizar(false); },
+  enlaceNube: function () {
+    if (!DB.params.nubeUrl) { toast('Primero pega la dirección /exec y prueba la conexión'); return; }
+    var l = enlaceAcceso();
+    openDlg('Tu enlace de acceso',
+      '<p style="font-size:12.5px">Este es el enlace que debes <b>guardar en favoritos</b> y compartir solo con quien deba entrar. Lleva dentro la dirección del servidor y el token, así que el archivo publicado en GitHub queda sin ningún dato ni contraseña.</p>' +
+      '<input type="text" readonly value="' + esc(l) + '" onclick="this.select()" style="font-family:var(--mono);font-size:11px">' +
+      '<p class="note" style="margin-top:10px">Al abrirlo, el sistema se conecta solo y trae los datos de la hoja. Si entras a la dirección sin la parte del <code>#</code>, verás el sistema vacío pidiendo la conexión: eso es lo que vería un extraño.</p>' +
+      '<p style="font-size:12px;color:var(--ink2);margin-top:8px">Trátalo como una llave: quien lo tenga puede ver y modificar los datos.</p>',
+      '<button class="btn" data-act="cerrarDlg">Listo</button>');
+  },
+  forzarNube: function () { cerrarDlg(); sincronizar(true); },
+  bajarNube: function () { cerrarDlg(); bajarNube(false); },
+  probarNube: function () {
+    if (NUBE.modo() === 'local') { toast('Pega primero el enlace /exec'); return; }
+    estadoNube('probando…');
+    NUBE.llamar('ping', {}).then(function (r) {
+      if (r && r.ok) {
+        estadoNube('conexión correcta');
+        openDlg('Conexión correcta',
+          '<div class="alert i">Respondió la hoja <b>' + esc(r.hoja || '—') + '</b>' + (r.usuario ? ' como <b>' + esc(r.usuario) + '</b>' : '') + '.</div>' +
+          '<table><tbody>' +
+          '<tr><td>Versión guardada en la nube</td><td class="n"><b>' + (r.rev || 0) + '</b></td></tr>' +
+          '<tr><td>Colaboradores en la hoja</td><td class="n">' + (r.n || 0) + '</td></tr>' +
+          '<tr><td>Último guardado</td><td>' + esc(r.fecha || 'nunca') + '</td></tr>' +
+          '</tbody></table>');
+      } else { estadoNube('la nube rechazó la llamada'); toast((r && r.error) || 'Respuesta inesperada'); }
+    }).catch(function (e) {
+      estadoNube('sin conexión');
+      openDlg('No se pudo conectar',
+        '<div class="alert r">' + esc(String(e && e.message ? e.message : e)) + '</div>' +
+        '<p style="font-size:12.5px">Revisa, en este orden:</p><ol style="font-size:12.5px;padding-left:18px">' +
+        '<li>Que el enlace termine en <code>/exec</code> y no en <code>/dev</code>.</li>' +
+        '<li>Que en la implementación de Apps Script, «Quién tiene acceso» sea <b>Cualquier persona</b>.</li>' +
+        '<li>Que hayas creado una <b>implementación nueva</b> después del último cambio de código.</li>' +
+        '<li>Que el token escrito aquí sea idéntico al del script.</li></ol>');
+    });
+  },
+  print: function () { window.print(); },
+  reset: function () {
+    openDlg('Restaurar los datos originales', '<p>Se vuelve a la carga inicial: el respaldo del 27/07/2026 con las áreas institucionales, las fechas de ingreso completas y el consolidado del ERP al ' + E.dmy(DB.params.fechaCorte) + '. <b>Se pierden los movimientos y los ajustes de parámetros.</b></p>',
+      '<button class="btn g" data-act="cerrarDlg">Cancelar</button><button class="btn d" data-act="resetOk">Restaurar</button>');
+  },
+  resetOk: function () { DB = clone(SEED); cerrarDlg(); guardar(true); render(); toast('Datos originales restaurados'); },
+  vaciar: function () {
+    openDlg('Vaciar movimientos', '<p>Se eliminan los ' + DB.movimientos.length + ' movimientos registrados. El consolidado inicial del ERP y los colaboradores no se tocan.</p>',
+      '<button class="btn g" data-act="cerrarDlg">Cancelar</button><button class="btn d" data-act="vaciarOk">Vaciar</button>');
+  },
+  vaciarOk: function () { DB.movimientos = []; cerrarDlg(); autosave(); render(); toast('Movimientos eliminados'); },
+  cerrarDlg: cerrarDlg,
+  impEmp: function () {
+    openDlg('Importar colaboradores', '<p style="font-size:12.5px">Pega las filas separadas por punto y coma o tabulador, en este orden: <code>código;apellidos y nombres;cédula;cargo;área;fecha de ingreso (AAAA-MM-DD);sueldo</code>. Los códigos existentes se actualizan; los nuevos se agregan.</p>' +
+      '<textarea id="tEmp" rows="9" placeholder="ABC001;PEREZ LOPEZ ANA MARIA;1712345678;ASISTENTE;Administrativa Financiera;2021-03-15;800" style="font-family:var(--mono);font-size:11px"></textarea>',
+      '<button class="btn g" data-act="cerrarDlg">Cancelar</button><button class="btn p" data-act="impEmpOk">Importar</button>');
+  },
+  impEmpOk: function () {
+    var t = document.getElementById('tEmp').value.trim(); if (!t) { cerrarDlg(); return; }
+    var n = 0, a = 0;
+    t.split(/\r?\n/).forEach(function (ln) {
+      var c = ln.split(/[;\t]/).map(function (x) { return x.trim(); });
+      if (c.length < 2 || !c[0]) return;
+      var e = emp(c[0].toUpperCase());
+      var o = { cod: c[0].toUpperCase(), nom: c[1] || '', ci: c[2] || '', cargo: c[3] || '', area: c[4] || '—', ing: c[5] || '', sue: c[6] ? +c[6] : 0 };
+      if (e) { Object.keys(o).forEach(function (k) { if (o[k] !== '' && o[k] !== 0) e[k] = o[k]; }); a++; }
+      else { o.activo = true; o.base = ''; o.tope = ''; o.sinAdic = false; o.conteo = ''; o.obs = 'Importado'; DB.empleados.push(o); n++; }
+      if (o.area && DB.params.areas.indexOf(o.area) < 0) DB.params.areas.push(o.area);
+    });
+    cerrarDlg(); autosave(); render(); toast(n + ' agregados · ' + a + ' actualizados');
+  }
+};
+
+/* ---------- eventos ---------- */
+document.addEventListener('change', function (ev) {
+  var el = ev.target;
+  if (!el.dataset || !el.dataset.b) return;
+  if (el.dataset.b.indexOf('drf:') === 0) { aplicar(el); previewDraft(); return; }
+  if (aplicar(el)) render();
+});
+document.addEventListener('input', function (ev) {
+  var el = ev.target;
+  if (!el.dataset || !el.dataset.b) return;
+  var b = el.dataset.b;
+  if (b.indexOf('drf:') === 0) { aplicar(el); previewDraft(); return; }
+  if (/:cod$/.test(b)) return;                       // el código se aplica al salir del campo
+  if (b.indexOf('ui:') === 0) { aplicar(el); render(); }
+  else if (el.type === 'text') { aplicar(el); }
+});
+document.addEventListener('click', function (ev) {
+  var t = ev.target.closest('[data-act],[data-view]');
+  if (!t) return;
+  if (t.dataset.view) { irA(t.dataset.view); return; }
+  var f = ACC[t.dataset.act];
+  if (f) { ev.preventDefault(); f(t.dataset); }
+});
+document.getElementById('dlgX').addEventListener('click', cerrarDlg);
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') cerrarDlg();
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); guardar(); }
+});
+
+/* ---------- arranque ---------- */
+(async function init() {
+  DB = clone(SEED);
+  var hc = leerHash();
+  if (hc) { DB.params.nubeUrl = hc.u; DB.params.nubeToken = hc.t || ''; }
+  var g = await cargar();
+  if (g && g.empleados) {
+    DB = g; DB.params.vedas = DB.params.vedas || []; DB.movimientos = DB.movimientos || [];
+    marcar('cargado del navegador');
+  } else marcar(tieneStore() ? 'sin cambios' : 'sin guardado automático — usa el respaldo JSON');
+  var h = HOY();
+  UI.cronoDesde = h.getUTCFullYear() + '-' + String(h.getUTCMonth() + 1).padStart(2, '0');
+  UI.planAnio = h.getUTCFullYear();
+  render();
+  if (NUBE.modo() !== 'local') bajarNube(true);
+})();
+
+</script>
+</body>
+</html>
