@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Control de Vacaciones · Fundación Mariana de Jesús</title>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     CONFIGURACIÓN · escribe aquí una sola vez la dirección de tu servidor
+     y tu token, entre las comillas. Con eso, la página se conecta sola y
+     abre lista para trabajar cada vez que la abras.
+     ═══════════════════════════════════════════════════════════════════════ -->
+<script>
+var NUBE_FIJA = {
+  url:   'https://script.google.com/macros/s/AKfycbyGfakH-e9ojNDowRttPCFj8DnPPZ-oA3KHZuuS1S9DtVO21pWHGaJ2Ri5XjTx_GU_q/exec',
+  token: 'fmdj-vac-9K2m-Quito-2026'
+};
+</script>
+<!-- ═══════════════════ fin de la configuración ═══════════════════════════ -->
 <style>
 /* ============================================================
    FMDJ · Sistema de control de vacaciones — v3 (propuesta)
@@ -1638,6 +1651,13 @@ function vDatos() {
     chk('par:nubeAuto', !!P.nubeAuto, 'Guardar automáticamente al editar') +
     (m === 'url' ? '<button class="btn g" data-act="enlaceNube">Generar mi enlace de acceso</button>' : '') +
     '</div>' +
+    (m === 'url' && P.nubeUrl ? '<div style="margin-top:12px;padding:10px 12px;background:var(--ley-w);border:1px solid #C9D6EE;border-radius:var(--r)">' +
+      '<div class="eyebrow" style="margin-bottom:4px">Tu enlace de acceso · guárdalo en favoritos</div>' +
+      '<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">' +
+      '<input type="text" readonly value="' + esc(enlaceAcceso()) + '" onclick="this.select()" style="flex:1;min-width:240px;font-family:var(--mono);font-size:10.5px">' +
+      '<button class="btn g sm" data-act="copiarEnlace">Copiar</button>' +
+      '<button class="btn g sm" data-act="abrirServidor">Probar el servidor</button></div>' +
+      '<div style="font-size:11px;color:var(--ink2);margin-top:6px">Al abrir este enlace, el sistema se conecta y trae los datos solo. Entrar por la dirección sin la parte del <code>#</code> muestra el sistema vacío.</div></div>' : '') +
     '<p class="note" style="margin-top:11px">El sistema avisa si otra persona guardó cambios mientras trabajabas y te deja elegir entre traer su versión o sobrescribirla, en lugar de perder trabajo en silencio. Aun con la nube conectada, descarga un respaldo JSON antes de cualquier cambio masivo.</p>' +
     '</div></div>';
   return cNube + '<div class="grid g2">' +
@@ -1965,6 +1985,8 @@ function vAprob() {
 /* =====================================================================
    ENLACE DE DATOS, ACCIONES Y ARRANQUE
    ===================================================================== */
+if (typeof NUBE_FIJA === 'undefined') var NUBE_FIJA = { url: '', token: '' };
+
 var SEQ = 0, KEY = 'fmdj:vacaciones:v3', tmr = null;
 
 function toast(t) { var el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tmr); tmr = setTimeout(function () { el.classList.remove('on'); }, 2600); }
@@ -2014,7 +2036,7 @@ function autosave() {
   clearTimeout(autosave._t);
   autosave._t = setTimeout(function () {
     guardar(true);
-    if (DB.params.nubeAuto && NUBE.modo() !== 'local') sincronizar(false);
+    if (DB.params.nubeAuto && NUBE.modo() !== 'local' && NUBE.sincronizado && DB.empleados.length) sincronizar(false, true);
   }, DB.params.nubeAuto ? 2500 : 1200);
 }
 
@@ -2047,7 +2069,7 @@ var NUBE = {
     if (m === 'url') {
       if (typeof fetch !== 'function') return Promise.reject(new Error('Este navegador es demasiado antiguo para conectarse'));
       var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
-      var reloj = ctl ? setTimeout(function () { ctl.abort(); }, 25000) : null;
+      var reloj = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : null;
       try {
         return fetch(DB.params.nubeUrl, {
           method: 'POST', redirect: 'follow', signal: ctl ? ctl.signal : undefined,
@@ -2060,7 +2082,7 @@ var NUBE = {
         }).catch(function (e) {
           if (reloj) clearTimeout(reloj);
           throw new Error(e && e.name === 'AbortError' ? 'El servidor no respondió en 25 segundos' :
-            (e && e.message === 'Failed to fetch' ? 'No se pudo alcanzar el servidor (revisa el enlace /exec y que el acceso sea «Cualquier persona»)' : (e && e.message) || e));
+            (e && e.message === 'Failed to fetch' ? 'No se pudo alcanzar el servidor. Suele ser que la implementación no tiene acceso «Cualquier persona», o que el enlace pertenece a otro proyecto.' : (e && e.message) || e));
         });
       } catch (e) { if (reloj) clearTimeout(reloj); return Promise.reject(e); }
     }
@@ -2087,14 +2109,32 @@ function enlaceAcceso() {
   return location.origin + location.pathname + '#c=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(o)))));
 }
 
-function sincronizar(forzar) {
-  if (NUBE.modo() === 'local') { toast('Configura primero el enlace de la nube'); return; }
+function sincronizar(forzar, silencio) {
+  if (NUBE.modo() === 'local') { if (!silencio) toast('Configura primero el enlace de la nube'); return; }
   if (NUBE.ocupado) return;
+  if (!DB.empleados.length) {
+    estadoNube('no se guarda: la página está vacía');
+    if (!silencio) openDlg('Nada que guardar',
+      '<div class="alert w">Esta página no tiene colaboradores. Guardar ahora podría borrar lo que ya está en la hoja, así que no se hizo nada.</div>' +
+      '<p style="font-size:12.5px">Pulsa <b>Traer de la nube</b> para cargar los datos guardados, o <b>Cargar respaldo</b> si la hoja está vacía y quieres subir el JSON.</p>',
+      '<button class="btn p" data-act="bajarNube">Traer de la nube</button><button class="btn g" data-act="cerrarDlg">Cerrar</button>');
+    return;
+  }
+  if (!NUBE.sincronizado && !forzar) {
+    estadoNube('primero hay que leer la nube');
+    if (!silencio) openDlg('Falta leer la nube',
+      '<div class="alert i">Todavía no se ha leído la hoja en esta sesión, así que no se sabe en qué versión va. Guardar a ciegas podría pisar el trabajo de otra persona.</div>' +
+      '<p style="font-size:12.5px">Pulsa <b>Traer de la nube</b> primero. Si la hoja está vacía y quieres subir estos datos, usa <b>Subir de todas formas</b>.</p>',
+      '<button class="btn p" data-act="bajarNube">Traer de la nube</button>' +
+      '<button class="btn g" data-act="forzarNube">Subir de todas formas</button>' +
+      '<button class="btn g" data-act="cerrarDlg">Cancelar</button>');
+    return;
+  }
   NUBE.ocupado = true; estadoNube('guardando en la nube…');
   NUBE.subir(forzar).then(function (r) {
     NUBE.ocupado = false;
     if (r && r.ok) {
-      NUBE.rev = r.rev; NUBE.ultima = r.fecha || '';
+      NUBE.rev = r.rev; NUBE.ultima = r.fecha || ''; NUBE.sincronizado = true;
       estadoNube('en la nube · v' + r.rev + ' · ' + (r.fecha || ''));
       if (UI.view === 'datos') render();
       toast('Guardado en la nube (versión ' + r.rev + ')');
@@ -2126,11 +2166,12 @@ function bajarNube(silencio) {
       DB = r.db; DB.params.vedas = DB.params.vedas || []; DB.movimientos = DB.movimientos || [];
       DB.consolidado = DB.consolidado || {};
       if (con.u) { DB.params.nubeUrl = con.u; DB.params.nubeToken = con.t; DB.params.nubeAuto = con.a; }
-      NUBE.rev = r.rev || 0; NUBE.ultima = r.fecha || '';
+      NUBE.rev = r.rev || 0; NUBE.ultima = r.fecha || ''; NUBE.sincronizado = true;
       estadoNube('en la nube · v' + NUBE.rev + ' · ' + (r.fecha || ''));
       render(); if (!silencio) toast('Datos traídos de la nube');
     } else if (r && r.vacio) {
-      estadoNube('la nube está vacía');
+      NUBE.rev = r.rev || 0; NUBE.sincronizado = true;
+      estadoNube('la hoja está vacía');
       if (!silencio) toast('La hoja aún no tiene datos: pulsa «Guardar en la nube»');
     } else { estadoNube('error al leer'); if (!silencio) toast('La nube respondió: ' + ((r && r.error) || 'sin detalle')); }
   }).catch(function (e) {
@@ -2684,6 +2725,15 @@ var ACC = {
   },
   guardar: function () { guardar(); },
   subirNube: function () { sincronizar(false); },
+  abrirServidor: function () {
+    var u = DB.params.nubeUrl; if (!u) { toast('Falta la dirección /exec'); return; }
+    window.open(u + (u.indexOf('?') >= 0 ? '&' : '?') + 'api=1', '_blank');
+  },
+  copiarEnlace: function () {
+    var l = enlaceAcceso();
+    try { navigator.clipboard.writeText(l).then(function () { toast('Enlace copiado'); }, function () { toast('Selecciónalo y cópialo con Ctrl+C'); }); }
+    catch (e) { toast('Selecciónalo y cópialo con Ctrl+C'); }
+  },
   enlaceNube: function () {
     if (!DB.params.nubeUrl) { toast('Primero pega la dirección /exec y prueba la conexión'); return; }
     var l = enlaceAcceso();
@@ -2722,7 +2772,9 @@ var ACC = {
         '<li>Que el enlace termine en <code>/exec</code> y no en <code>/dev</code>.</li>' +
         '<li>Que en la implementación de Apps Script, «Quién tiene acceso» sea <b>Cualquier persona</b>.</li>' +
         '<li>Que hayas creado una <b>implementación nueva</b> después del último cambio de código.</li>' +
-        '<li>Que el token escrito aquí sea idéntico al del script.</li></ol>');
+        '<li>Que el token escrito aquí sea idéntico al del script.</li></ol>' +
+        '<p style="font-size:12.5px;margin-top:10px">La prueba más rápida: abre el servidor en otra pestaña. Si responde con un texto entre llaves que empieza por <code>{"ok":true</code>, el servidor funciona y el problema está en el enlace o el token de aquí. Si te pide iniciar sesión o da error, el problema está en la implementación.</p>',
+        '<button class="btn g" data-act="abrirServidor">Abrir el servidor en otra pestaña</button><button class="btn" data-act="cerrarDlg">Cerrar</button>');
     });
   },
   print: function () { window.print(); },
@@ -2790,6 +2842,7 @@ document.addEventListener('keydown', function (e) {
 /* ---------- arranque ---------- */
 (async function init() {
   DB = clone(SEED);
+  if (NUBE_FIJA.url) { DB.params.nubeUrl = NUBE_FIJA.url; DB.params.nubeToken = NUBE_FIJA.token || ''; }
   var hc = leerHash();
   if (hc) { DB.params.nubeUrl = hc.u; DB.params.nubeToken = hc.t || ''; }
   var g = await cargar();
